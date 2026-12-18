@@ -1,0 +1,26 @@
+<script lang="ts">
+  let { icon, size = 20 }: { icon: string; size?: number } = $props();
+</script>
+
+<svg
+  viewBox="0 0 24 24"
+  width={size}
+  height={size}
+  aria-hidden="true"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  {#if icon === 'base64'}
+    <path d="M4 7l-3 5 3 5M20 7l3 5-3 5M14 5l-4 14" />
+  {:else if icon === 'qr'}
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20v.01M20 17h.01M17 20h.01" />
+  {:else}
+    <circle cx="12" cy="12" r="8" />
+  {/if}
+</svg>
