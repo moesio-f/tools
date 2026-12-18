@@ -1,0 +1,54 @@
+# tool-index Delta: add-base64-qr-tools
+
+## Purpose
+
+App shell: home menu with one card per tool, header nav generated from the same list, hash routing, and light/dark theme.
+
+## ADDED Requirements
+
+### Requirement: Tool menu as the home page
+The home page SHALL present one card per tool, in a fixed order defined in code. Each card SHALL show the tool's name, a one-line description in Brazilian Portuguese, and a small icon, and SHALL be a single link that navigates to that tool's page. The system SHALL ship with cards for the Base64 codec and the QR generator.
+
+#### Scenario: Opening the app
+- **WHEN** the user opens the site with no hash or an empty hash
+- **THEN** the home page shows one card for each shipped tool, each linking to that tool's page
+
+#### Scenario: Entering a tool from the menu
+- **WHEN** the user activates a tool's card
+- **THEN** the browser navigates to that tool's page without a full page reload
+
+### Requirement: Header navigation mirrors the menu
+The header SHALL expose a link to the home page and one link per tool, using the same names as the menu cards. The link matching the current page SHALL be visually marked as current.
+
+#### Scenario: Navigation follows the current page
+- **WHEN** the user is on a tool's page
+- **THEN** the header shows that tool's link as the current one and a way back to the home menu
+
+### Requirement: Hash routing with the menu as default
+The system SHALL route `#/base64` to the Base64 codec page and `#/qr` to the QR generator page, using the URL hash so every page is reachable by a direct link with no server. An empty or unknown hash SHALL land on the home menu. Navigation between pages SHALL NOT trigger a full page reload.
+
+#### Scenario: Unknown route
+- **WHEN** the user opens a URL with a hash that matches no tool
+- **THEN** the home menu is shown
+
+#### Scenario: Direct deep link
+- **WHEN** the user opens `#/qr` in a new tab
+- **THEN** the QR generator page loads, with no server round trip beyond fetching the static assets
+
+### Requirement: Light and dark theme
+The system SHALL follow the operating system's color scheme by default and SHALL offer a toggle between light and dark theme. The user's manual choice SHALL persist across visits and SHALL apply again on the next load. All UI text SHALL be in Brazilian Portuguese.
+
+#### Scenario: OS preference by default
+- **WHEN** the user never chose a theme and the OS is set to dark
+- **THEN** the app renders in dark mode with no flash of the wrong theme on load
+
+#### Scenario: Persisted choice
+- **WHEN** the user toggles the theme and later returns to the site
+- **THEN** the app renders with the stored choice, regardless of the OS preference
+
+### Requirement: Local execution
+The app SHALL be a static site with no backend of its own. It SHALL NOT send tool inputs or any user data to any server, and SHALL NOT use cookies, accounts or analytics. All UI text and tool logic SHALL run in the browser.
+
+#### Scenario: No data leaves the device
+- **WHEN** the user pastes text into any tool
+- **THEN** no network request carries that text; the tool works offline once the assets are loaded

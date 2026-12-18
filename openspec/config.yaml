@@ -1,0 +1,40 @@
+schema: spec-driven
+
+# Project context: shown to the AI when creating artifacts.
+context: |
+  moesio-f/tools: a home for general-purpose utility tools (base64 codec, QR code
+  generator, PDF conversion, ...) that run entirely in the browser and ship together
+  as one static SPA on GitHub Pages: https://moesio-f.github.io/tools/
+
+  Settled decisions (2026-12-18):
+  - Stack mirrors the sibling repo moesio-f/comparador-renda-fixa: Svelte 5 (runes),
+    Vite, TypeScript, svelte-check for types, Vitest for unit tests, Node 24 (.nvmrc).
+    Scripts: dev / build / check / test.
+  - One SPA, not one app per tool. A home page lists the tools; each tool is a page
+    in src/pages/ and gets an entry on that index. Per-tool logic lives in pure
+    functions in src/lib/<tool>/ with colocated *.test.ts. Shared helpers (format,
+    copy-to-clipboard, file handling) live in src/lib/ and are reused across tools.
+  - Vite base is '/tools/'. Push to main deploys via .github/workflows/deploy.yml
+    (check, test, build, GitHub Pages), same as the sibling repo.
+  - Language: code, specs, proposals, tasks, comments and commit messages are in
+    English. UI text and README are in Brazilian Portuguese. Conventional commits
+    (feat, fix, chore, docs, ...).
+  - Capability names are English kebab-case, one capability per tool (e.g.
+    `base64-codec`, `qr-generator`), plus one shared capability for the home index.
+
+  Core rule: local execution. A tool runs 100% in the browser. No accounts, no
+  cookies, no analytics, no tracking. User data never leaves the device; prefer Web
+  APIs and WebAssembly over any server dependency. A tool that needs a network call
+  or a heavy WASM bundle must declare it in its spec and document it in its page.
+
+# Per-artifact rules: constraints for the AI when writing each artifact.
+rules:
+  proposal:
+    - Keep proposals under 500 words; always include a "Non-goals" section.
+    - One capability per new tool, named after the tool in English kebab-case; state where it plugs in (page in src/pages/ + entry on the home index).
+    - No new dependency when a Web API or an existing helper in src/lib/ already does the job; justify every new dependency.
+  specs:
+    - Each Requirement gets at least one Scenario (WHEN/THEN) that an engineer can turn into a unit test.
+  tasks:
+    - Break tasks into chunks of max 2 hours.
+    - Every new pure-function module gets a task for its unit test; thin UI pages don't need dedicated tests.
