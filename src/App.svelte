@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Component } from 'svelte';
   import { href, router } from './lib/state/router.svelte';
   import { theme } from './lib/state/theme.svelte';
   import { TOOLS } from './lib/tools';
@@ -6,6 +7,16 @@
   import Base64 from './pages/Base64.svelte';
   import Home from './pages/Home.svelte';
   import Qr from './pages/Qr.svelte';
+
+  let PdfPage = $state<Component | null>(null);
+
+  $effect(() => {
+    if (router.page === 'pdf' && !PdfPage) {
+      void import('./pages/Pdf.svelte').then((module) => {
+        PdfPage = module.default;
+      });
+    }
+  });
 </script>
 
 <header class="top">
@@ -53,6 +64,12 @@
       <Home />
     {:else if router.page === 'base64'}
       <Base64 />
+    {:else if router.page === 'pdf'}
+      {#if PdfPage}
+        <PdfPage />
+      {:else}
+        <p>Carregando…</p>
+      {/if}
     {:else}
       <Qr />
     {/if}

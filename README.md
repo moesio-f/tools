@@ -16,6 +16,7 @@ As alternativas online pedem conta, mostram anúncios ou enviam o que você cola
 
 - **Base64**: codificar e decodificar texto, com opção URL-safe.
 - **QR code**: gerar códigos para texto e URLs com ícone no centro e baixar em PNG.
+- **PDF**: juntar vários arquivos, reorganizar, girar, duplicar, excluir e extrair páginas, além de exportar com compressão sem perda ou aplanando as páginas em imagens. Tudo localmente no navegador: os arquivos não são enviados para nenhum servidor.
 
 ## O que vem na fila
 

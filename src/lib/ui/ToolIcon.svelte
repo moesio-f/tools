@@ -20,6 +20,9 @@
     <rect x="14" y="3" width="7" height="7" rx="1" />
     <rect x="3" y="14" width="7" height="7" rx="1" />
     <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20v.01M20 17h.01M17 20h.01" />
+  {:else if icon === 'pdf'}
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <path d="M14 2v6h6M8 13h8M8 17h5" />
   {:else}
     <circle cx="12" cy="12" r="8" />
   {/if}
