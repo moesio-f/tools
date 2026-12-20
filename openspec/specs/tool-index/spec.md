@@ -7,7 +7,7 @@ App shell: home menu with one card per tool, header nav generated from the same 
 ## Requirements
 
 ### Requirement: Tool menu as the home page
-The home page SHALL present one card per tool, in a fixed order defined in code. Each card SHALL show the tool's name, a one-line description in Brazilian Portuguese, and a small icon, and SHALL be a single link that navigates to that tool's page. The system SHALL ship with cards for the Base64 codec, the QR generator and the PDF editor.
+The home page SHALL present one card per tool, in a fixed order defined in code. Each card SHALL show the tool's name, a one-line description in Brazilian Portuguese, and a small icon, and SHALL be a single link that navigates to that tool's page. The system SHALL ship with cards for the Base64 codec, the QR generator, the PDF editor, the PDF compressor and the images-to-PDF converter.
 
 #### Scenario: Opening the app
 - **WHEN** the user opens the site with no hash or an empty hash
@@ -25,7 +25,7 @@ The header SHALL expose a link to the home page and one link per tool, using the
 - **THEN** the header shows that tool's link as the current one and a way back to the home menu
 
 ### Requirement: Hash routing with the menu as default
-The system SHALL route `#/base64` to the Base64 codec page, `#/qr` to the QR generator page and `#/pdf` to the PDF editor page, using the URL hash so every page is reachable by a direct link with no server. An empty or unknown hash SHALL land on the home menu. Navigation between pages SHALL NOT trigger a full page reload.
+The system SHALL route `#/base64` to the Base64 codec page, `#/qr` to the QR generator page, `#/pdf` to the PDF editor page, `#/pdf-compress` to the PDF compressor page and `#/images-to-pdf` to the images-to-PDF page, using the URL hash so every page is reachable by a direct link with no server. An empty or unknown hash SHALL land on the home menu. Navigation between pages SHALL NOT trigger a full page reload.
 
 #### Scenario: Unknown route
 - **WHEN** the user opens a URL with a hash that matches no tool
@@ -38,6 +38,14 @@ The system SHALL route `#/base64` to the Base64 codec page, `#/qr` to the QR gen
 #### Scenario: Direct PDF editor link
 - **WHEN** the user opens `#/pdf` in a new tab
 - **THEN** the PDF editor page loads without a full page reload from the home menu and the header marks the PDF link as current
+
+#### Scenario: Direct PDF compressor link
+- **WHEN** the user opens `#/pdf-compress` in a new tab
+- **THEN** the PDF compressor page loads without a full page reload and the header marks its link as current
+
+#### Scenario: Direct images-to-PDF link
+- **WHEN** the user opens `#/images-to-pdf` in a new tab
+- **THEN** the images-to-PDF page loads without a full page reload and the header marks its link as current
 
 ### Requirement: Light and dark theme
 The system SHALL follow the operating system's color scheme by default and SHALL offer a toggle between light and dark theme. The user's manual choice SHALL persist across visits and SHALL apply again on the next load. All UI text SHALL be in Brazilian Portuguese.
