@@ -10,6 +10,7 @@
   } from '../lib/pdf/presets';
   import { PdfError } from '../lib/pdf/protocol';
   import { PdfWorkerClient } from '../lib/pdf/worker-client';
+  import ConfirmDialog from '../lib/ui/ConfirmDialog.svelte';
 
   interface LoadedFile {
     sourceId: string;
@@ -182,9 +183,9 @@
 </script>
 
 <section class="tool">
-  <header class="intro">
+  <header class="page-intro">
     <h1>Comprimir PDF</h1>
-    <p>Reduza o tamanho de um PDF direto no navegador, sem enviar o arquivo.</p>
+    <p>Reduza o tamanho de um PDF.</p>
   </header>
 
   <div
@@ -221,7 +222,7 @@
   </div>
 
   {#if error}
-    <p class="error" role="alert">{error}</p>
+    <p class="error-box" role="alert">{error}</p>
   {/if}
 
   {#if loaded}
@@ -288,86 +289,20 @@
         </div>
       {/if}
     </section>
-  {:else if !loading}
-    <div class="empty card">
-      Nenhum PDF adicionado ainda. Escolha ou arraste um arquivo para começar.
-    </div>
   {/if}
 
   {#if showFlattenConfirm}
-    <div class="modal-backdrop" role="presentation">
-      <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="flatten-title">
-        <h2 id="flatten-title">Aplanar páginas em imagens?</h2>
-        <p>
-          As páginas podem ser convertidas em imagens e o texto pode deixar de ser selecionável.
-          Deseja continuar?
-        </p>
-        <div class="actions">
-          <button class="btn" type="button" onclick={() => (showFlattenConfirm = false)}>
-            Cancelar
-          </button>
-          <button class="btn primary" type="button" onclick={confirmFlatten}>Continuar</button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      title="Aplanar páginas em imagens?"
+      message="As páginas podem ser convertidas em imagens e o texto pode deixar de ser selecionável. Deseja continuar?"
+      confirmLabel="Continuar"
+      onconfirm={confirmFlatten}
+      oncancel={() => (showFlattenConfirm = false)}
+    />
   {/if}
 </section>
 
 <style>
-  .tool {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .intro p {
-    margin: 6px 0 0;
-    color: var(--text-2);
-  }
-
-  .btn {
-    min-height: 44px;
-  }
-
-  .dropzone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 24px;
-    border-style: dashed;
-    text-align: center;
-  }
-
-  .dropzone.drag-over {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-soft);
-  }
-
-  .dropzone p {
-    margin: 0;
-    color: var(--text-2);
-  }
-
-  .dropzone p strong {
-    color: var(--text);
-  }
-
-  .error {
-    margin: 0;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--error-soft);
-    color: var(--error);
-    font-size: 14px;
-  }
-
-  .empty {
-    padding: 32px 20px;
-    color: var(--text-2);
-    text-align: center;
-  }
-
   .panel {
     display: flex;
     flex-direction: column;
@@ -391,47 +326,6 @@
 
   .file-info span {
     color: var(--text-2);
-  }
-
-  .presets {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    font-size: 14px;
-  }
-
-  .presets legend {
-    margin-bottom: 4px;
-    padding: 0;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-3);
-  }
-
-  .presets label {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 2px 6px;
-    min-height: 44px;
-    padding: 6px 4px;
-    cursor: pointer;
-  }
-
-  .preset-name {
-    font-weight: 500;
-  }
-
-  .preset-hint {
-    flex-basis: 100%;
-    padding-left: 22px;
-    font-size: 12px;
-    color: var(--text-3);
   }
 
   .actions {
@@ -459,39 +353,6 @@
 
   .result .hint {
     font-size: 13px;
-    color: var(--text-2);
-  }
-
-  .download {
-    text-decoration: none;
-  }
-
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgb(0 0 0 / 0.45);
-  }
-
-  .modal {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    max-width: 420px;
-    padding: 20px;
-  }
-
-  .modal h2 {
-    font-size: 18px;
-  }
-
-  .modal p {
-    margin: 0;
     color: var(--text-2);
   }
 </style>

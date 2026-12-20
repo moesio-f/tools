@@ -1,3 +1,12 @@
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('/fonts/archivo-latin-var.woff2') format('woff2');
+}
+
 :root {
   --bg: light-dark(#f7f7f8, #0e0e10);
   --surface: light-dark(#ffffff, #17171a);
@@ -17,7 +26,8 @@
   --warning-soft: light-dark(#fffbeb, #2a2010);
   --radius: 12px;
   --radius-sm: 8px;
-  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light dark;
 }
 
@@ -56,8 +66,13 @@ h1,
 h2,
 h3 {
   margin: 0;
-  line-height: 1.25;
+  line-height: 1.2;
   font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-size: 1.5rem;
 }
 
 a {
@@ -86,15 +101,19 @@ textarea {
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 14px;
+  min-height: 40px;
+  padding: 8px 14px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
+  color: var(--text);
   cursor: pointer;
   font-weight: 500;
   font-size: 14px;
+  line-height: 1.2;
+  text-decoration: none;
   white-space: nowrap;
 }
 
@@ -121,12 +140,195 @@ textarea {
   border-color: transparent;
   background: transparent;
   color: var(--text-2);
-  padding: 6px 8px;
+  padding: 8px 10px;
 }
 
 .btn.ghost:hover {
   background: var(--surface-2);
   color: var(--text);
+}
+
+.btn.danger {
+  color: var(--error);
+}
+
+.btn.danger:hover {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.btn.sm {
+  min-height: 32px;
+  padding: 4px 8px;
+  gap: 4px;
+  font-size: 12px;
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .btn,
+  .btn.sm {
+    min-height: 44px;
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segment:hover {
+  color: var(--text);
+}
+
+.segment[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .segment {
+    min-height: 44px;
+  }
+}
+
+.page-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.page-intro h1 {
+  font-size: 1.5rem;
+  letter-spacing: -0.025em;
+}
+
+.page-intro p {
+  margin: 0;
+  max-width: 70ch;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.home-heading {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.error-box {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--error-soft);
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px;
+  border-style: dashed;
+  text-align: center;
+  transition: border-color 0.15s ease;
+}
+
+.dropzone:hover,
+.dropzone.drag-over {
+  border-color: var(--accent);
+}
+
+.dropzone.drag-over {
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.dropzone p {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.dropzone p strong {
+  color: var(--text);
+}
+
+.dropzone .hint {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.presets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+.presets legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.presets label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2px 6px;
+  min-height: 44px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.presets .preset-name {
+  font-weight: 500;
+}
+
+.presets .preset-hint {
+  flex-basis: 100%;
+  padding-left: 22px;
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 .field {
@@ -136,7 +338,8 @@ textarea {
   min-width: 0;
 }
 
-.field > span {
+.field > span,
+.field > label {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-2);
@@ -166,11 +369,6 @@ textarea {
 .field .error {
   font-size: 12px;
   color: var(--error);
-}
-
-.field .hint {
-  font-size: 12px;
-  color: var(--text-3);
 }
 
 .section-label {

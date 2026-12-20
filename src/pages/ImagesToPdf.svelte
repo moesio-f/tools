@@ -10,6 +10,7 @@
   } from '../lib/images-pdf/model';
   import { ImagesPdfError } from '../lib/images-pdf/protocol';
   import { ImagesPdfWorkerClient } from '../lib/images-pdf/worker-client';
+  import DocActionButton from '../lib/ui/DocActionButton.svelte';
 
   interface ImageEntry extends Identified {
     file: File;
@@ -180,13 +181,13 @@
 </script>
 
 <section class="tool">
-  <header class="intro">
+  <header class="page-intro">
     <h1>Imagens para PDF</h1>
-    <p>Transforme fotos em um PDF com uma página A4 por imagem, sem enviar nada para a internet.</p>
+    <p>Converta fotos em um PDF com uma página A4 por imagem.</p>
   </header>
 
   <div
-    class="add card"
+    class="dropzone card"
     class:drag-over={dragOver}
     role="region"
     aria-label="Adicionar imagens"
@@ -215,7 +216,7 @@
         Adicionar fotos
       </button>
     </div>
-    <p class="drop-hint">No computador, você também pode arrastar imagens para cá.</p>
+    <p class="hint">No computador, você também pode arrastar imagens para cá.</p>
     <input
       bind:this={cameraInput}
       class="sr-only"
@@ -238,7 +239,7 @@
   </div>
 
   {#if error}
-    <p class="error" role="alert">{error}</p>
+    <p class="error-box" role="alert">{error}</p>
   {/if}
 
   {#if items.length === 0}
@@ -255,32 +256,23 @@
             <span class="num">{formatBytes(item.size)}</span>
           </div>
           <div class="item-actions">
-            <button
-              class="btn ghost"
-              type="button"
-              onclick={() => moveEarlier(item.id)}
+            <DocActionButton
+              kind="before"
               disabled={index === 0}
-              aria-label={`Mover ${item.name} para antes`}
-            >
-              ← Antes
-            </button>
-            <button
-              class="btn ghost"
-              type="button"
-              onclick={() => moveLater(item.id)}
+              onclick={() => moveEarlier(item.id)}
+              ariaLabel={`Mover ${item.name} para antes`}
+            />
+            <DocActionButton
+              kind="after"
               disabled={index === items.length - 1}
-              aria-label={`Mover ${item.name} para depois`}
-            >
-              Depois →
-            </button>
-            <button
-              class="btn ghost danger"
-              type="button"
+              onclick={() => moveLater(item.id)}
+              ariaLabel={`Mover ${item.name} para depois`}
+            />
+            <DocActionButton
+              kind="remove"
               onclick={() => remove(item)}
-              aria-label={`Remover ${item.name}`}
-            >
-              Remover
-            </button>
+              ariaLabel={`Remover ${item.name}`}
+            />
           </div>
         </li>
       {/each}
@@ -306,56 +298,11 @@
 </section>
 
 <style>
-  .tool {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .intro p {
-    margin: 6px 0 0;
-    color: var(--text-2);
-  }
-
-  .btn {
-    min-height: 44px;
-  }
-
-  .add {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 24px;
-    border-style: dashed;
-    text-align: center;
-  }
-
-  .add.drag-over {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-soft);
-  }
-
   .add-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 10px;
-  }
-
-  .drop-hint {
-    margin: 0;
-    font-size: 13px;
-    color: var(--text-3);
-  }
-
-  .error {
-    margin: 0;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--error-soft);
-    color: var(--error);
-    font-size: 14px;
   }
 
   .empty {
@@ -413,10 +360,6 @@
     gap: 2px;
   }
 
-  .btn.danger {
-    color: var(--error);
-  }
-
   .generate {
     display: flex;
     flex-direction: column;
@@ -445,10 +388,6 @@
 
   .result p {
     margin: 0;
-  }
-
-  .download {
-    text-decoration: none;
   }
 
   @media (max-width: 520px) {

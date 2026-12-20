@@ -11,6 +11,10 @@
   let PdfPage = $state<Component | null>(null);
   let PdfCompressPage = $state<Component | null>(null);
   let ImagesToPdfPage = $state<Component | null>(null);
+  let menuOpen = $state(false);
+  let menuButton = $state<HTMLButtonElement | null>(null);
+  let menuWrap = $state<HTMLDivElement | null>(null);
+  let menuPanel = $state<HTMLElement | null>(null);
 
   $effect(() => {
     if (router.page === 'pdf' && !PdfPage) {
@@ -35,11 +39,37 @@
       });
     }
   });
+
+  $effect(() => {
+    router.page;
+    menuOpen = false;
+  });
+
+  function onWindowKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape' && menuOpen) {
+      menuOpen = false;
+      menuButton?.focus();
+    }
+  }
+
+  function onWindowClick(event: MouseEvent) {
+    if (!menuOpen) return;
+    const target = event.target as Node | null;
+    if (target && !menuWrap?.contains(target) && !menuPanel?.contains(target)) {
+      menuOpen = false;
+    }
+  }
 </script>
+
+<svelte:window onkeydown={onWindowKeydown} onclick={onWindowClick} />
 
 <header class="top">
   <div class="inner">
-    <a class="brand" href={href()}>
+    <a
+      class="brand"
+      href={href()}
+      aria-current={router.page === 'home' ? 'page' : undefined}
+    >
       <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
         <rect width="32" height="32" rx="8" fill="var(--accent)" />
         <g transform="translate(4 4)" fill="none" stroke="var(--accent-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -49,30 +79,68 @@
       </svg>
       Ferramentas
     </a>
-    <nav aria-label="Ferramentas">
-      <a href={href()} aria-current={router.page === 'home' ? 'page' : undefined}>Início</a>
-      {#each TOOLS as tool (tool.route)}
-        <a href={href(tool.route)} aria-current={router.route === tool.route ? 'page' : undefined}>
-          <ToolIcon icon={tool.icon} size={16} />
-          {tool.label}
+
+    <div class="header-actions">
+      <div class="menu-wrap" bind:this={menuWrap}>
+        <button
+          class="btn ghost menu-trigger"
+          type="button"
+          bind:this={menuButton}
+          aria-expanded={menuOpen}
+          aria-controls="site-menu"
+          onclick={() => (menuOpen = !menuOpen)}
+        >
+          Menu
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+      <button
+        class="btn ghost theme"
+        onclick={() => theme.toggle()}
+        aria-label={theme.current === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+        title={theme.current === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          {#if theme.current === 'dark'}
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          {:else}
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          {/if}
+        </svg>
+      </button>
+    </div>
+
+    {#if menuOpen}
+      <nav id="site-menu" class="menu-panel card" aria-label="Menu" bind:this={menuPanel}>
+        <a
+          class="menu-item"
+          href={href()}
+          aria-current={router.page === 'home' ? 'page' : undefined}
+          onclick={() => (menuOpen = false)}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5" />
+          </svg>
+          Início
         </a>
-      {/each}
-    </nav>
-    <button
-      class="btn theme"
-      onclick={() => theme.toggle()}
-      aria-label={theme.current === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
-      title={theme.current === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
-    >
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        {#if theme.current === 'dark'}
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-        {:else}
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        {/if}
-      </svg>
-    </button>
+        <div class="menu-divider" role="separator"></div>
+        {#each TOOLS as tool (tool.route)}
+          <a
+            class="menu-item"
+            href={href(tool.route)}
+            aria-current={router.route === tool.route ? 'page' : undefined}
+            onclick={() => (menuOpen = false)}
+          >
+            <ToolIcon icon={tool.icon} size={16} />
+            {tool.label}
+          </a>
+        {/each}
+      </nav>
+    {/if}
   </div>
 </header>
 
@@ -106,7 +174,15 @@
   </div>
 </main>
 
-<footer class="inner foot">MIT · tudo roda no seu navegador</footer>
+<footer class="foot">
+  <div class="inner foot-inner">
+    <div class="foot-copy">
+      <p>Tudo roda no seu navegador.</p>
+      <p>Seus arquivos e textos não saem deste dispositivo.</p>
+    </div>
+    <a href="https://github.com/moesio-f/tools" target="_blank" rel="noreferrer">GitHub</a>
+  </div>
+</footer>
 
 <style>
   .inner {
@@ -122,13 +198,11 @@
   }
 
   .top .inner {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 12px;
     min-height: 60px;
-    flex-wrap: wrap;
-    padding-top: 8px;
-    padding-bottom: 8px;
   }
 
   .brand {
@@ -140,18 +214,43 @@
     text-decoration: none;
   }
 
-  nav {
+  .header-actions {
     display: flex;
+    align-items: center;
     gap: 4px;
-    flex-wrap: wrap;
-    flex: 1;
+    margin-left: auto;
   }
 
-  nav a {
-    display: inline-flex;
+  .menu-wrap {
+    position: relative;
+  }
+
+  .menu-trigger svg {
+    transition: transform 0.15s ease;
+  }
+
+  .menu-trigger[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  .menu-panel {
+    position: absolute;
+    top: 100%;
+    right: 16px;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 240px;
+    padding: 6px;
+  }
+
+  .menu-item {
+    display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 10px;
     border-radius: var(--radius-sm);
     color: var(--text-2);
     text-decoration: none;
@@ -159,18 +258,25 @@
     font-weight: 500;
   }
 
-  nav a:hover {
-    color: var(--text);
+  .menu-item:hover {
     background: var(--surface-2);
+    color: var(--text);
   }
 
-  nav a[aria-current='page'] {
-    color: var(--text);
-    background: var(--surface-2);
+  .menu-item[aria-current='page'] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .menu-divider {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--border);
   }
 
   .theme {
-    padding: 6px 9px;
+    padding: 8px;
   }
 
   main.inner {
@@ -179,19 +285,50 @@
   }
 
   .foot {
-    padding-bottom: 32px;
+    border-top: 1px solid var(--border);
+    padding: 20px 0 32px;
     font-size: 13px;
     color: var(--text-3);
   }
 
+  .foot-inner {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+  }
+
+  .foot-copy p {
+    margin: 0;
+  }
+
+  .foot-copy p:first-child {
+    color: var(--text-2);
+    font-weight: 500;
+  }
+
+  @media (max-width: 640px), (pointer: coarse) {
+    .menu-item {
+      min-height: 44px;
+    }
+  }
+
   @media (max-width: 640px) {
-    .top .inner {
-      gap: 8px 12px;
+    .menu-panel {
+      left: 16px;
+      right: 16px;
+      width: auto;
     }
 
-    nav {
-      order: 3;
-      flex-basis: 100%;
+    .foot-inner {
+      flex-direction: column;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu-trigger svg {
+      transition: none;
     }
   }
 </style>

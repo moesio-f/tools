@@ -63,9 +63,9 @@
 </script>
 
 <section class="tool">
-  <header class="intro">
+  <header class="page-intro">
     <h1>QR code</h1>
-    <p>Gere um QR code com ícone no centro, direto no navegador.</p>
+    <p>Gere um QR code com ícone no centro.</p>
   </header>
 
   <div class="layout">
@@ -91,32 +91,22 @@
       </fieldset>
 
       {#if error}
-        <p class="error" role="alert">{error}</p>
+        <p class="error-box" role="alert">{error}</p>
       {/if}
-
-      <div class="actions">
-        <button class="btn primary" onclick={download} disabled={!hasPreview}>Baixar PNG</button>
-      </div>
     </div>
 
-    <div class="preview card" class:hidden={!hasPreview}>
-      <canvas bind:this={canvas} aria-label="Pré-visualização do QR code"></canvas>
+    <div class="preview-col">
+      <div class="preview card" class:hidden={!hasPreview}>
+        <canvas bind:this={canvas} aria-label="Pré-visualização do QR code"></canvas>
+      </div>
+      <button class="btn primary download" type="button" onclick={download} disabled={!hasPreview}>
+        Baixar PNG
+      </button>
     </div>
   </div>
 </section>
 
 <style>
-  .tool {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .intro p {
-    margin: 6px 0 0;
-    color: var(--text-2);
-  }
-
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
@@ -155,6 +145,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-height: 40px;
     padding: 6px 10px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
@@ -169,6 +160,15 @@
     color: var(--accent);
   }
 
+  .icon-option:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .icon-option input {
+    accent-color: var(--accent);
+  }
+
   .icon-preview {
     display: inline-flex;
     width: 18px;
@@ -181,15 +181,10 @@
     display: block;
   }
 
-  .error {
-    margin: 0;
-    font-size: 13px;
-    color: var(--error);
-  }
-
-  .actions {
+  .preview-col {
     display: flex;
-    justify-content: flex-start;
+    flex-direction: column;
+    gap: 10px;
   }
 
   .preview {
@@ -209,6 +204,16 @@
     width: 100%;
     height: auto;
     image-rendering: pixelated;
+  }
+
+  .download {
+    width: 100%;
+  }
+
+  @media (max-width: 640px), (pointer: coarse) {
+    .icon-option {
+      min-height: 44px;
+    }
   }
 
   @media (max-width: 720px) {

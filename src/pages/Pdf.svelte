@@ -27,6 +27,8 @@
   import { PdfError } from '../lib/pdf/protocol';
   import { closeAllPdf, closePdf } from '../lib/pdf/pdfjs';
   import { PdfWorkerClient } from '../lib/pdf/worker-client';
+  import ConfirmDialog from '../lib/ui/ConfirmDialog.svelte';
+  import DocActionButton from '../lib/ui/DocActionButton.svelte';
 
   interface ExportSummary {
     originalSize: number;
@@ -49,6 +51,7 @@
   let showFlattenConfirm = $state(false);
   let dragIndex = $state<number | null>(null);
   let dragOver = $state<number | null>(null);
+  let fileDragOver = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
 
   const bytesBySource = new Map<string, Uint8Array>();
@@ -130,6 +133,7 @@
 
   function onDrop(event: DragEvent) {
     event.preventDefault();
+    fileDragOver = false;
     void addFiles(event.dataTransfer?.files);
   }
 
@@ -276,16 +280,21 @@
 </script>
 
 <section class="tool">
-  <header class="intro">
+  <header class="page-intro">
     <h1>PDF</h1>
-    <p>Junte, reorganize, extraia e comprima PDFs direto no navegador, sem enviar arquivos.</p>
+    <p>Junte, reorganize, extraia e comprima PDFs.</p>
   </header>
 
   <div
     class="dropzone card"
+    class:drag-over={fileDragOver}
     role="region"
     aria-label="Adicionar PDFs"
-    ondragover={(event) => event.preventDefault()}
+    ondragover={(event) => {
+      event.preventDefault();
+      fileDragOver = true;
+    }}
+    ondragleave={() => (fileDragOver = false)}
     ondrop={onDrop}
   >
     <p><strong>Arraste PDFs aqui</strong> ou</p>
@@ -311,14 +320,10 @@
   </div>
 
   {#if error}
-    <p class="error" role="alert">{error}</p>
+    <p class="error-box" role="alert">{error}</p>
   {/if}
 
-  {#if pages.length === 0}
-    <div class="empty card">
-      Nenhum PDF adicionado ainda. Adicione um ou mais arquivos para começar.
-    </div>
-  {:else}
+  {#if pages.length > 0}
     <div class="notice" role="note">
       Aviso: ao combinar ou reorganizar páginas, marcadores, formulários e links podem ser
       removidos.
@@ -387,28 +392,20 @@
           {/if}
 
           <div class="page-actions">
-            <button
-              class="btn ghost small"
-              type="button"
-              onclick={() => move(index, index - 1)}
+            <DocActionButton
+              kind="before"
               disabled={index === 0}
-              aria-label={`Mover página ${index + 1} para a esquerda`}
-              title="Mover para a esquerda"
-            >
-              ←
-            </button>
-            <button
-              class="btn ghost small"
-              type="button"
-              onclick={() => move(index, index + 1)}
+              onclick={() => move(index, index - 1)}
+              ariaLabel={`Mover página ${index + 1} para antes`}
+            />
+            <DocActionButton
+              kind="after"
               disabled={index === pages.length - 1}
-              aria-label={`Mover página ${index + 1} para a direita`}
-              title="Mover para a direita"
-            >
-              →
-            </button>
+              onclick={() => move(index, index + 1)}
+              ariaLabel={`Mover página ${index + 1} para depois`}
+            />
             <button
-              class="btn ghost small"
+              class="btn ghost sm"
               type="button"
               onclick={() => rotate(page.id)}
               aria-label={`Girar página ${index + 1} 90 graus`}
@@ -416,21 +413,18 @@
               Girar
             </button>
             <button
-              class="btn ghost small"
+              class="btn ghost sm"
               type="button"
               onclick={() => duplicate(page.id)}
               aria-label={`Duplicar página ${index + 1}`}
             >
               Duplicar
             </button>
-            <button
-              class="btn ghost small danger"
-              type="button"
+            <DocActionButton
+              kind="remove"
               onclick={() => remove(page.id)}
-              aria-label={`Excluir página ${index + 1}`}
-            >
-              Excluir
-            </button>
+              ariaLabel={`Remover página ${index + 1}`}
+            />
           </div>
         </article>
       {/each}
@@ -438,7 +432,7 @@
 
     <section class="export card">
       <h2>Exportar</h2>
-      <fieldset class="compress">
+      <fieldset class="presets">
         <legend>Compressão</legend>
         {#each COMPRESSION_PRESET_ORDER as id (id)}
           {@const config = COMPRESSION_PRESETS[id]}
@@ -482,64 +476,17 @@
   {/if}
 
   {#if showFlattenConfirm}
-    <div class="modal-backdrop" role="presentation">
-      <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="flatten-title">
-        <h2 id="flatten-title">Aplanar páginas em imagens?</h2>
-        <p>
-          As páginas podem ser convertidas em imagens e o texto pode deixar de ser selecionável.
-          Deseja continuar?
-        </p>
-        <div class="actions">
-          <button class="btn" type="button" onclick={() => (showFlattenConfirm = false)}>
-            Cancelar
-          </button>
-          <button class="btn primary" type="button" onclick={confirmFlatten}>Continuar</button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      title="Aplanar páginas em imagens?"
+      message="As páginas podem ser convertidas em imagens e o texto pode deixar de ser selecionável. Deseja continuar?"
+      confirmLabel="Continuar"
+      onconfirm={confirmFlatten}
+      oncancel={() => (showFlattenConfirm = false)}
+    />
   {/if}
 </section>
 
 <style>
-  .tool {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .intro p {
-    margin: 6px 0 0;
-    color: var(--text-2);
-  }
-
-  .dropzone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 24px;
-    border-style: dashed;
-    text-align: center;
-  }
-
-  .dropzone p {
-    margin: 0;
-    color: var(--text-2);
-  }
-
-  .dropzone p strong {
-    color: var(--text);
-  }
-
-  .error {
-    margin: 0;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--error-soft);
-    color: var(--error);
-    font-size: 14px;
-  }
-
   .notice {
     padding: 10px 12px;
     border: 1px solid var(--warning);
@@ -547,12 +494,6 @@
     background: var(--warning-soft);
     color: var(--warning);
     font-size: 14px;
-  }
-
-  .empty {
-    padding: 32px 20px;
-    color: var(--text-2);
-    text-align: center;
   }
 
   .toolbar {
@@ -573,7 +514,7 @@
 
   .range input {
     width: 130px;
-    min-height: 36px;
+    min-height: 40px;
     padding: 6px 8px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
@@ -655,16 +596,6 @@
     gap: 2px;
   }
 
-  .btn.small {
-    min-height: 28px;
-    padding: 3px 6px;
-    font-size: 12px;
-  }
-
-  .btn.danger {
-    color: var(--error);
-  }
-
   .export {
     display: flex;
     flex-direction: column;
@@ -674,45 +605,6 @@
 
   .export h2 {
     font-size: 17px;
-  }
-
-  .compress {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    font-size: 14px;
-  }
-
-  .compress legend {
-    margin-bottom: 6px;
-    padding: 0;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-3);
-  }
-
-  .compress label {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 2px 6px;
-    cursor: pointer;
-  }
-
-  .preset-name {
-    font-weight: 500;
-  }
-
-  .preset-hint {
-    flex-basis: 100%;
-    padding-left: 22px;
-    font-size: 12px;
-    color: var(--text-3);
   }
 
   .actions {
@@ -740,33 +632,10 @@
     color: var(--text-2);
   }
 
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgb(0 0 0 / 0.45);
-  }
-
-  .modal {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    max-width: 420px;
-    padding: 20px;
-  }
-
-  .modal h2 {
-    font-size: 18px;
-  }
-
-  .modal p {
-    margin: 0;
-    color: var(--text-2);
+  @media (max-width: 640px), (pointer: coarse) {
+    .range input {
+      min-height: 44px;
+    }
   }
 
   @media (max-width: 640px) {

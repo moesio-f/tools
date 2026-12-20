@@ -5,8 +5,8 @@
   let input = $state('');
   let direction = $state<'encode' | 'decode'>('encode');
   let urlSafe = $state(false);
-  let toast = $state('');
-  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  let copyStatus = $state('');
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   const result = $derived(direction === 'encode' ? encode(input, { urlSafe }) : decode(input, { urlSafe }));
   const output = $derived(result.ok ? result.value : '');
@@ -20,31 +20,31 @@
   async function copyOutput() {
     if (!output) return;
     const ok = await copy(output);
-    toast = ok ? 'Copiado!' : 'Não foi possível copiar';
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast = ''), 2000);
+    copyStatus = ok ? 'Copiado!' : 'Não foi possível copiar';
+    if (copyTimer) clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => (copyStatus = ''), 2000);
   }
 </script>
 
 <section class="tool">
-  <header class="intro">
+  <header class="page-intro">
     <h1>Base64</h1>
-    <p>Codifique e decodifique texto direto no navegador.</p>
+    <p>Codifique e decodifique texto em Base64.</p>
   </header>
 
   <div class="controls">
     <div class="segmented" role="group" aria-label="Direção">
       <button
-        class="btn"
-        class:primary={direction === 'encode'}
+        class="segment"
+        type="button"
         aria-pressed={direction === 'encode'}
         onclick={() => (direction = 'encode')}
       >
         Codificar
       </button>
       <button
-        class="btn"
-        class:primary={direction === 'decode'}
+        class="segment"
+        type="button"
         aria-pressed={direction === 'decode'}
         onclick={() => (direction = 'decode')}
       >
@@ -55,7 +55,7 @@
       <input type="checkbox" bind:checked={urlSafe} />
       URL-safe
     </label>
-    <button class="btn" onclick={swap} disabled={!output}>Trocar</button>
+    <button class="btn swap" type="button" onclick={swap} disabled={!output}>Trocar</button>
   </div>
 
   <div class="panes">
@@ -63,9 +63,21 @@
       <span>Entrada</span>
       <textarea rows="10" bind:value={input} spellcheck="false"></textarea>
     </label>
-    <label class="field">
-      <span>Saída</span>
+    <div class="field">
+      <div class="field-head">
+        <label for="base64-output">Saída</label>
+        <button
+          class="btn primary"
+          type="button"
+          onclick={copyOutput}
+          disabled={!output}
+          aria-live="polite"
+        >
+          {copyStatus || 'Copiar'}
+        </button>
+      </div>
       <textarea
+        id="base64-output"
         rows="10"
         readonly
         value={output}
@@ -75,40 +87,16 @@
       {#if error}
         <span class="error" role="alert">{error}</span>
       {/if}
-    </label>
+    </div>
   </div>
-
-  <div class="actions">
-    <button class="btn primary" onclick={copyOutput} disabled={!output}>Copiar</button>
-  </div>
-
-  {#if toast}
-    <div class="toast" role="status">{toast}</div>
-  {/if}
 </section>
 
 <style>
-  .tool {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .intro p {
-    margin: 6px 0 0;
-    color: var(--text-2);
-  }
-
   .controls {
     display: flex;
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-  }
-
-  .segmented {
-    display: inline-flex;
-    gap: 4px;
   }
 
   .check {
@@ -117,6 +105,11 @@
     gap: 6px;
     font-size: 14px;
     color: var(--text-2);
+    cursor: pointer;
+  }
+
+  .swap {
+    margin-left: auto;
   }
 
   .panes {
@@ -125,27 +118,22 @@
     gap: 16px;
   }
 
+  .field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .field-head label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
   .field textarea {
     min-height: 220px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 13px;
-  }
-
-  .actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .toast {
-    position: fixed;
-    left: 50%;
-    bottom: 24px;
-    transform: translateX(-50%);
-    padding: 10px 16px;
-    border-radius: var(--radius-sm);
-    background: var(--text);
-    color: var(--bg);
-    font-size: 14px;
-    font-weight: 500;
   }
 </style>
