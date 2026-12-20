@@ -4,10 +4,8 @@ import { PDFDocument } from 'pdf-lib';
 import { pdfjsAssetUrl } from './assets';
 import { applyMetadata } from './export';
 import type { PdfMetadata } from './model';
+import type { FlattenRenderOptions } from './presets';
 import type { ExportPageInput } from './protocol';
-
-const FLATTEN_SCALE = 1.5;
-const JPEG_QUALITY = 0.8;
 
 class OffscreenCanvasFactory {
   create(width: number, height: number) {
@@ -38,12 +36,18 @@ class OffscreenCanvasFactory {
   }
 }
 
+export interface FlattenOptions extends FlattenRenderOptions {
+  metadata?: PdfMetadata;
+  onProgress?: (current: number, total: number) => void;
+}
+
 export async function flattenPdfBytes(
   pages: readonly ExportPageInput[],
   sources: ReadonlyMap<string, Uint8Array>,
-  metadata?: PdfMetadata,
-  onProgress?: (current: number, total: number) => void,
+  options: FlattenOptions,
 ): Promise<Uint8Array> {
+  const { metadata, onProgress } = options;
+  const scale = options.dpi / 72;
   const output = await PDFDocument.create();
   const docs = new Map<string, PDFDocumentProxy>();
 
@@ -71,7 +75,7 @@ export async function flattenPdfBytes(
 
       const page = await source.getPage(item.pageIndex + 1);
       const rotation = (page.rotate + item.rotation) % 360;
-      const viewport = page.getViewport({ scale: FLATTEN_SCALE, rotation });
+      const viewport = page.getViewport({ scale, rotation });
       const canvas = new OffscreenCanvas(
         Math.max(1, Math.ceil(viewport.width)),
         Math.max(1, Math.ceil(viewport.height)),
@@ -86,7 +90,10 @@ export async function flattenPdfBytes(
         viewport,
       }).promise;
 
-      const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: JPEG_QUALITY });
+      const blob = await canvas.convertToBlob({
+        type: 'image/jpeg',
+        quality: options.jpegQuality,
+      });
       const jpeg = new Uint8Array(await blob.arrayBuffer());
       const image = await output.embedJpg(jpeg);
       const baseViewport = page.getViewport({ scale: 1, rotation });

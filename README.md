@@ -16,11 +16,13 @@ As alternativas online pedem conta, mostram anúncios ou enviam o que você cola
 
 - **Base64**: codificar e decodificar texto, com opção URL-safe.
 - **QR code**: gerar códigos para texto e URLs com ícone no centro e baixar em PNG.
-- **PDF**: juntar vários arquivos, reorganizar, girar, duplicar, excluir e extrair páginas, além de exportar com compressão sem perda ou aplanando as páginas em imagens. Tudo localmente no navegador: os arquivos não são enviados para nenhum servidor.
+- **PDF**: juntar vários arquivos, reorganizar, girar, duplicar, excluir e extrair páginas, além de exportar com compressão sem perda, equilibrada ou menor tamanho. Tudo localmente no navegador: os arquivos não são enviados para nenhum servidor.
+- **Comprimir PDF**: reduzir o tamanho de um PDF com três presets (sem perda, equilibrado e menor tamanho), sem nunca devolver um arquivo maior que o original.
+- **Imagens para PDF**: transformar fotos da câmera ou de arquivos em um PDF com uma página A4 por imagem, com reordenação e remoção pelo toque.
 
 ## O que vem na fila
 
-- **Conversão de PDF**: converter de e para PDF.
+- **PDF para imagens**: converter páginas de PDF em imagens.
 
 Cada ferramenta entra aqui quando vai ao ar.
 

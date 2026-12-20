@@ -9,11 +9,29 @@
   import Qr from './pages/Qr.svelte';
 
   let PdfPage = $state<Component | null>(null);
+  let PdfCompressPage = $state<Component | null>(null);
+  let ImagesToPdfPage = $state<Component | null>(null);
 
   $effect(() => {
     if (router.page === 'pdf' && !PdfPage) {
       void import('./pages/Pdf.svelte').then((module) => {
         PdfPage = module.default;
+      });
+    }
+  });
+
+  $effect(() => {
+    if (router.page === 'pdf-compress' && !PdfCompressPage) {
+      void import('./pages/PdfCompress.svelte').then((module) => {
+        PdfCompressPage = module.default;
+      });
+    }
+  });
+
+  $effect(() => {
+    if (router.page === 'images-to-pdf' && !ImagesToPdfPage) {
+      void import('./pages/ImagesToPdf.svelte').then((module) => {
+        ImagesToPdfPage = module.default;
       });
     }
   });
@@ -67,6 +85,18 @@
     {:else if router.page === 'pdf'}
       {#if PdfPage}
         <PdfPage />
+      {:else}
+        <p>Carregando…</p>
+      {/if}
+    {:else if router.page === 'pdf-compress'}
+      {#if PdfCompressPage}
+        <PdfCompressPage />
+      {:else}
+        <p>Carregando…</p>
+      {/if}
+    {:else if router.page === 'images-to-pdf'}
+      {#if ImagesToPdfPage}
+        <ImagesToPdfPage />
       {:else}
         <p>Carregando…</p>
       {/if}

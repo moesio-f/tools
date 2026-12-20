@@ -12,6 +12,8 @@ describe('parseHash', () => {
     expect(parseHash('#/qr')).toBe('qr');
     expect(parseHash('#/base64')).toBe('base64');
     expect(parseHash('#/pdf')).toBe('pdf');
+    expect(parseHash('#/pdf-compress')).toBe('pdf-compress');
+    expect(parseHash('#/images-to-pdf')).toBe('images-to-pdf');
     expect(parseHash('#/qr?foo=1')).toBe('qr');
   });
 });

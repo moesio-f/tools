@@ -1,4 +1,4 @@
-import { PDFDocument, degrees } from 'pdf-lib';
+import { PDFDocument, degrees, type PDFPage } from 'pdf-lib';
 import type { PdfMetadata } from './model';
 import type { ExportPageInput, LoadSourceResult, PdfErrorCode } from './protocol';
 
@@ -55,21 +55,36 @@ export async function buildPdfBytes({
   useObjectStreams = false,
 }: BuildPdfOptions): Promise<Uint8Array> {
   const output = await PDFDocument.create();
-  const loaded = new Map<string, PDFDocument>();
+  const grouped = new Map<string, Array<{ outputIndex: number; page: ExportPageInput }>>();
 
-  for (const page of pages) {
-    let source = loaded.get(page.sourceId);
-    if (!source) {
-      const bytes = sources.get(page.sourceId);
-      if (!bytes) throw new Error(`Missing source ${page.sourceId}`);
-      source = await PDFDocument.load(bytes);
-      loaded.set(page.sourceId, source);
-    }
-    const [copied] = await output.copyPages(source, [page.pageIndex]);
-    if (!copied) throw new Error(`Missing page ${page.sourceId}:${page.pageIndex}`);
-    const currentRotation = copied.getRotation().angle;
-    copied.setRotation(degrees((currentRotation + page.rotation) % 360));
-    output.addPage(copied);
+  pages.forEach((page, outputIndex) => {
+    const group = grouped.get(page.sourceId);
+    if (group) group.push({ outputIndex, page });
+    else grouped.set(page.sourceId, [{ outputIndex, page }]);
+  });
+
+  const ordered: Array<PDFPage | undefined> = new Array(pages.length);
+
+  for (const [sourceId, items] of grouped) {
+    const bytes = sources.get(sourceId);
+    if (!bytes) throw new Error(`Missing source ${sourceId}`);
+    const source = await PDFDocument.load(bytes);
+    const copiedPages = await output.copyPages(
+      source,
+      items.map((item) => item.page.pageIndex),
+    );
+    items.forEach((item, index) => {
+      const copied = copiedPages[index];
+      if (!copied) throw new Error(`Missing page ${sourceId}:${item.page.pageIndex}`);
+      const currentRotation = copied.getRotation().angle;
+      copied.setRotation(degrees((currentRotation + item.page.rotation) % 360));
+      ordered[item.outputIndex] = copied;
+    });
+  }
+
+  for (const [index, page] of ordered.entries()) {
+    if (!page) throw new Error(`Missing exported page ${index}`);
+    output.addPage(page);
   }
 
   applyMetadata(output, metadata);

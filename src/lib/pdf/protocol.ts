@@ -1,6 +1,7 @@
 import type { PdfMetadata, Rotation } from './model';
+import type { CompressionPreset } from './presets';
 
-export type ExportMode = 'lossless' | 'flatten';
+export type BaselineMode = 'edited' | 'original';
 export type PdfErrorCode = 'encrypted' | 'invalid' | 'memory' | 'export-failed';
 
 export class PdfError extends Error {
@@ -29,6 +30,7 @@ export interface ExportResult {
   baselineSize: number;
   finalSize: number;
   usedFallback: boolean;
+  usedOriginal: boolean;
 }
 
 export interface ProgressEvent {
@@ -39,7 +41,13 @@ export interface ProgressEvent {
 
 export type WorkerRequestPayload =
   | { type: 'load'; sourceId: string; bytes: Uint8Array }
-  | { type: 'export'; pages: ExportPageInput[]; mode: ExportMode; metadata?: PdfMetadata }
+  | {
+      type: 'export';
+      pages: ExportPageInput[];
+      preset: CompressionPreset;
+      baseline?: BaselineMode;
+      metadata?: PdfMetadata;
+    }
   | { type: 'remove'; sourceId: string };
 
 export type WorkerRequest = WorkerRequestPayload & { id: number };

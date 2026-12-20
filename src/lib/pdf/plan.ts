@@ -31,11 +31,25 @@ export function chooseMetadata(
 export interface SizeDecision {
   bytes: Uint8Array;
   usedFallback: boolean;
+  usedOriginal: boolean;
 }
 
-export function chooseOutput(compressed: Uint8Array, baseline: Uint8Array): SizeDecision {
+export function chooseOutput(
+  compressed: Uint8Array,
+  baseline: Uint8Array,
+  original?: Uint8Array,
+): SizeDecision {
+  let bytes = compressed;
+  let usedFallback = false;
   if (compressed.byteLength >= baseline.byteLength) {
-    return { bytes: baseline, usedFallback: true };
+    bytes = baseline;
+    usedFallback = true;
   }
-  return { bytes: compressed, usedFallback: false };
+  let usedOriginal = false;
+  if (original && bytes.byteLength >= original.byteLength) {
+    bytes = original;
+    usedFallback = true;
+    usedOriginal = true;
+  }
+  return { bytes, usedFallback, usedOriginal };
 }

@@ -1,7 +1,8 @@
 import type { PdfMetadata, PageRef } from './model';
+import type { CompressionPreset } from './presets';
 import {
   PdfError,
-  type ExportMode,
+  type BaselineMode,
   type ExportResult,
   type LoadSourceResult,
   type ProgressEvent,
@@ -9,6 +10,12 @@ import {
   type WorkerRequestPayload,
   type WorkerResponse,
 } from './protocol';
+
+export interface ExportOptions {
+  preset: CompressionPreset;
+  baseline?: BaselineMode;
+  metadata?: PdfMetadata;
+}
 
 interface Pending {
   resolve: (value: unknown) => void;
@@ -71,15 +78,15 @@ export class PdfWorkerClient {
 
   async exportPages(
     pages: readonly PageRef[],
-    mode: ExportMode,
-    metadata?: PdfMetadata,
+    options: ExportOptions,
     onProgress?: (progress: ProgressEvent) => void,
   ): Promise<ExportResult> {
     return this.request<ExportResult>(
       {
         type: 'export',
-        mode,
-        metadata,
+        preset: options.preset,
+        baseline: options.baseline,
+        metadata: options.metadata,
         pages: pages.map(({ sourceId, pageIndex, rotation }) => ({
           sourceId,
           pageIndex,

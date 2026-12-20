@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { formatBytes } from '../lib/format';
   import PdfThumbnail from '../lib/pdf/PdfThumbnail.svelte';
   import {
     applyRangeSelection,
@@ -17,7 +18,13 @@
     type SourceFile,
   } from '../lib/pdf/model';
   import { chooseMetadata } from '../lib/pdf/plan';
-  import { PdfError, type ExportMode } from '../lib/pdf/protocol';
+  import {
+    COMPRESSION_PRESETS,
+    COMPRESSION_PRESET_ORDER,
+    DEFAULT_EDITOR_PRESET,
+    type CompressionPreset,
+  } from '../lib/pdf/presets';
+  import { PdfError } from '../lib/pdf/protocol';
   import { closeAllPdf, closePdf } from '../lib/pdf/pdfjs';
   import { PdfWorkerClient } from '../lib/pdf/worker-client';
 
@@ -25,14 +32,14 @@
     originalSize: number;
     exportedSize: number;
     usedFallback: boolean;
-    mode: ExportMode;
+    preset: CompressionPreset;
   }
 
   let client: PdfWorkerClient | null = null;
   let sources = $state<SourceFile[]>([]);
   let pages = $state<PageRef[]>([]);
   let selected = $state<Set<string>>(new Set());
-  let mode = $state<ExportMode>('lossless');
+  let preset = $state<CompressionPreset>(DEFAULT_EDITOR_PRESET);
   let rangeInput = $state('');
   let busy = $state(false);
   let loading = $state(false);
@@ -58,18 +65,6 @@
       void closeAllPdf();
     };
   });
-
-  function formatBytes(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    const units = ['KB', 'MB', 'GB'];
-    let value = bytes / 1024;
-    let unit = 0;
-    while (value >= 1024 && unit < units.length - 1) {
-      value /= 1024;
-      unit++;
-    }
-    return `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${units[unit]}`;
-  }
 
   function sourceName(sourceId: string): string {
     return sources.find((source) => source.id === sourceId)?.name ?? 'PDF';
@@ -213,7 +208,7 @@
 
   function requestExport() {
     if (!exportEnabled) return;
-    if (mode === 'flatten') {
+    if (COMPRESSION_PRESETS[preset].flatten) {
       showFlattenConfirm = true;
       return;
     }
@@ -235,12 +230,23 @@
     progress = 'Preparando exportação…';
     try {
       const metadata = chooseMetadata(sources);
-      const exported = await client.exportPages(chosen, mode, metadata, (event) => {
-        progress =
-          event.total > 0
-            ? `Processando página ${event.current} de ${event.total}…`
-            : 'Processando…';
-      });
+      const exported = await client.exportPages(
+        chosen,
+        { preset, baseline: 'edited', metadata },
+        (event) => {
+          if (event.stage === 'images') {
+            progress =
+              event.current > 0
+                ? `Comprimindo imagem ${event.current} de ${event.total}…`
+                : 'Analisando imagens…';
+          } else {
+            progress =
+              event.total > 0
+                ? `Processando página ${event.current} de ${event.total}…`
+                : 'Processando…';
+          }
+        },
+      );
       const usedSourceIds = new Set(chosen.map((page) => page.sourceId));
       const originalSize = sources
         .filter((source) => usedSourceIds.has(source.id))
@@ -258,7 +264,7 @@
         originalSize,
         exportedSize: exported.finalSize,
         usedFallback: exported.usedFallback,
-        mode,
+        preset,
       };
     } catch (reason) {
       error = exportError(reason);
@@ -434,14 +440,21 @@
       <h2>Exportar</h2>
       <fieldset class="compress">
         <legend>Compressão</legend>
-        <label>
-          <input type="radio" name="compression" value="lossless" bind:group={mode} />
-          <span>Sem perda (mantém o texto selecionável)</span>
-        </label>
-        <label>
-          <input type="radio" name="compression" value="flatten" bind:group={mode} />
-          <span>Aplanar em imagens (texto deixa de ser selecionável)</span>
-        </label>
+        {#each COMPRESSION_PRESET_ORDER as id (id)}
+          {@const config = COMPRESSION_PRESETS[id]}
+          <label>
+            <input type="radio" name="compression" value={id} bind:group={preset} />
+            <span class="preset-name">{config.label}</span>
+            {#if config.flatten}
+              <span class="preset-hint">
+                Recomprime imagens e pode aplainar as páginas; o texto pode deixar de ser
+                selecionável
+              </span>
+            {:else}
+              <span class="preset-hint">Mantém o texto selecionável</span>
+            {/if}
+          </label>
+        {/each}
       </fieldset>
       <div class="actions">
         <button class="btn primary" type="button" onclick={requestExport} disabled={!exportEnabled}>
@@ -455,7 +468,8 @@
         <div class="result" role="status">
           <p>
             <strong>Tamanho original:</strong> {formatBytes(result.originalSize)} ·
-            <strong>Tamanho exportado:</strong> {formatBytes(result.exportedSize)}
+            <strong>Tamanho exportado:</strong> {formatBytes(result.exportedSize)} ·
+            <strong>Compressão:</strong> {COMPRESSION_PRESETS[result.preset].label}
           </p>
           {#if result.usedFallback}
             <p class="hint">
@@ -472,8 +486,8 @@
       <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="flatten-title">
         <h2 id="flatten-title">Aplanar páginas em imagens?</h2>
         <p>
-          As páginas serão convertidas em imagens e o texto deixará de ser selecionável. Deseja
-          continuar?
+          As páginas podem ser convertidas em imagens e o texto pode deixar de ser selecionável.
+          Deseja continuar?
         </p>
         <div class="actions">
           <button class="btn" type="button" onclick={() => (showFlattenConfirm = false)}>
@@ -683,10 +697,22 @@
   }
 
   .compress label {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: 6px;
+    gap: 2px 6px;
     cursor: pointer;
+  }
+
+  .preset-name {
+    font-weight: 500;
+  }
+
+  .preset-hint {
+    flex-basis: 100%;
+    padding-left: 22px;
+    font-size: 12px;
+    color: var(--text-3);
   }
 
   .actions {

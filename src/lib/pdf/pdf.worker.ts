@@ -1,6 +1,8 @@
 import { buildPdfBytes, classifyPdfError, inspectPdf } from './export';
 import { flattenPdfBytes } from './flatten';
+import { recompressPdfImages } from './image-compress';
 import { chooseOutput } from './plan';
+import { COMPRESSION_PRESETS, flattenOptions } from './presets';
 import type {
   ExportResult,
   PdfErrorCode,
@@ -38,43 +40,73 @@ async function handleLoad(message: Extract<WorkerRequest, { type: 'load' }>): Pr
   }
 }
 
+function originalSourceBytes(
+  pages: Extract<WorkerRequest, { type: 'export' }>['pages'],
+): Uint8Array | undefined {
+  if (pages.length === 0) return undefined;
+  const sourceId = pages[0]?.sourceId;
+  if (!sourceId || pages.some((page) => page.sourceId !== sourceId)) return undefined;
+  return sources.get(sourceId);
+}
+
 async function handleExport(message: Extract<WorkerRequest, { type: 'export' }>): Promise<void> {
   try {
     const pages = message.pages;
     const baseOptions = { pages, sources, metadata: message.metadata };
     const baseline = await buildPdfBytes({ ...baseOptions, useObjectStreams: false });
+    const preset = COMPRESSION_PRESETS[message.preset];
 
     let compressed: Uint8Array;
-    if (message.mode === 'lossless') {
+    if (!preset.flatten) {
       compressed = await buildPdfBytes({ ...baseOptions, useObjectStreams: true });
     } else {
+      const options = flattenOptions(message.preset);
+      if (!options) throw new Error(`Preset ${message.preset} has no flatten options`);
+
+      const imageResult = await recompressPdfImages(baseline, {
+        dpi: options.dpi,
+        jpegQuality: options.jpegQuality,
+        onProgress: (current, total) => {
+          scope.postMessage({
+            id: message.id,
+            type: 'progress',
+            progress: { stage: 'images', current, total },
+          });
+        },
+      });
+
       scope.postMessage({
         id: message.id,
         type: 'progress',
         progress: { stage: 'export', current: 0, total: pages.length },
       });
-      compressed = await flattenPdfBytes(
-        pages,
-        sources,
-        message.metadata,
-        (current, total) => {
+      const flattened = await flattenPdfBytes(pages, sources, {
+        ...options,
+        metadata: message.metadata,
+        onProgress: (current, total) => {
           scope.postMessage({
             id: message.id,
             type: 'progress',
             progress: { stage: 'export', current, total },
           });
         },
-      );
+      });
+
+      compressed =
+        imageResult.bytes.byteLength <= flattened.byteLength ? imageResult.bytes : flattened;
     }
 
-    const decision = chooseOutput(compressed, baseline);
+    const original = message.baseline === 'original' ? originalSourceBytes(pages) : undefined;
+    const decision = chooseOutput(compressed, baseline, original);
+    const bytes = decision.usedOriginal ? decision.bytes.slice() : decision.bytes;
     const result: ExportResult = {
-      bytes: decision.bytes,
+      bytes,
       baselineSize: baseline.byteLength,
-      finalSize: decision.bytes.byteLength,
+      finalSize: bytes.byteLength,
       usedFallback: decision.usedFallback,
+      usedOriginal: decision.usedOriginal,
     };
-    postResult(message.id, result, [result.bytes.buffer]);
+    postResult(message.id, result, [bytes.buffer]);
   } catch (error) {
     const code: PdfErrorCode = error instanceof RangeError ? 'memory' : 'export-failed';
     postError(message.id, code, errorMessage(error));
