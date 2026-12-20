@@ -6,9 +6,7 @@ export interface Tool {
 }
 
 export const TOOLS: readonly Tool[] = [
-  { route: 'base64', label: 'Base64', blurb: 'Codificar e decodificar texto', icon: 'base64' },
-  { route: 'qr', label: 'QR code', blurb: 'Gerar QR com ícone no centro', icon: 'qr' },
-  { route: 'pdf', label: 'PDF', blurb: 'Juntar, organizar e comprimir PDFs', icon: 'pdf' },
+  { route: 'pdf', label: 'Editor de PDF', blurb: 'Juntar, organizar e comprimir PDFs', icon: 'pdf' },
   {
     route: 'pdf-compress',
     label: 'Comprimir PDF',
@@ -21,4 +19,6 @@ export const TOOLS: readonly Tool[] = [
     blurb: 'Converter fotos em um PDF A4',
     icon: 'images-to-pdf',
   },
+  { route: 'base64', label: 'Base64', blurb: 'Codificar e decodificar texto', icon: 'base64' },
+  { route: 'qr', label: 'QR code', blurb: 'Gerar QR com ícone no centro', icon: 'qr' },
 ];
