@@ -62,21 +62,35 @@
   }
 </script>
 
-<section class="tool">
+<section class="tool narrow">
   <header class="page-intro">
     <h1>QR code</h1>
     <p>Gere um QR code com ícone no centro.</p>
   </header>
 
   <div class="layout">
-    <div class="controls">
+    <div class="text-block card panel-block">
       <label class="field">
         <span>Texto</span>
         <textarea rows="5" bind:value={text} placeholder="https://example.com"></textarea>
       </label>
+      {#if error}
+        <p class="error-box" role="alert">{error}</p>
+      {/if}
+    </div>
 
-      <fieldset class="icons">
-        <legend>Ícone</legend>
+    <div class="preview-col" class:no-preview={!hasPreview}>
+      <div class="preview card" class:hidden={!hasPreview && !!error}>
+        <canvas bind:this={canvas} aria-label="Pré-visualização do QR code"></canvas>
+      </div>
+      <button class="btn primary download" type="button" onclick={download} disabled={!hasPreview}>
+        Baixar PNG
+      </button>
+    </div>
+
+    <fieldset class="icons card panel-block">
+      <legend>Ícone central</legend>
+      <div class="icons-grid">
         <label class="icon-option">
           <input type="radio" name="icon" value="none" bind:group={iconId} />
           <span>Nenhum</span>
@@ -88,76 +102,87 @@
             <span>{icon.label}</span>
           </label>
         {/each}
-      </fieldset>
-
-      {#if error}
-        <p class="error-box" role="alert">{error}</p>
-      {/if}
-    </div>
-
-    <div class="preview-col">
-      <div class="preview card" class:hidden={!hasPreview}>
-        <canvas bind:this={canvas} aria-label="Pré-visualização do QR code"></canvas>
       </div>
-      <button class="btn primary download" type="button" onclick={download} disabled={!hasPreview}>
-        Baixar PNG
-      </button>
-    </div>
+    </fieldset>
   </div>
 </section>
 
 <style>
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas:
+      'text preview'
+      'icons preview';
+    gap: 16px;
     align-items: start;
   }
 
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+  .panel-block {
+    padding: 18px;
   }
 
-  .field textarea {
-    min-height: 120px;
+  .text-block {
+    grid-area: text;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .text-block textarea {
+    min-height: 112px;
+    background: var(--surface-2);
   }
 
   .icons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    grid-area: icons;
     margin: 0;
-    padding: 0;
-    border: 0;
+    border-style: solid;
   }
 
   .icons legend {
-    margin-bottom: 6px;
+    float: left;
+    width: 100%;
+    margin-bottom: 12px;
     padding: 0;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+
+  .icons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 8px;
+    clear: both;
   }
 
   .icon-option {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: 40px;
-    padding: 6px 10px;
-    border: 1px solid var(--border-strong);
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
     cursor: pointer;
     font-size: 14px;
+    font-weight: 550;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .icon-option:hover {
+    border-color: var(--border-strong);
   }
 
   .icon-option:has(input:checked) {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
   }
 
   .icon-option:has(input:focus-visible) {
@@ -166,13 +191,15 @@
   }
 
   .icon-option input {
+    flex: none;
     accent-color: var(--accent);
   }
 
   .icon-preview {
     display: inline-flex;
-    width: 18px;
-    height: 18px;
+    flex: none;
+    width: 20px;
+    height: 20px;
   }
 
   .icon-preview :global(svg) {
@@ -182,17 +209,25 @@
   }
 
   .preview-col {
+    grid-area: preview;
+    position: sticky;
+    top: 24px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
 
   .preview {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: #ffffff;
+    padding: 14px;
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
+      linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
+      linear-gradient(-45deg, transparent 75%, #f0f0f0 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    box-shadow: var(--shadow-md);
   }
 
   .preview.hidden {
@@ -203,22 +238,41 @@
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 1;
     image-rendering: pixelated;
   }
 
   .download {
     width: 100%;
+    min-height: 48px;
   }
 
-  @media (max-width: 640px), (pointer: coarse) {
-    .icon-option {
-      min-height: 44px;
-    }
-  }
-
-  @media (max-width: 720px) {
+  @media (max-width: 767px) {
     .layout {
       grid-template-columns: 1fr;
+      grid-template-areas:
+        'text'
+        'preview'
+        'icons';
+      padding-bottom: 76px;
+    }
+
+    .preview-col {
+      position: static;
+    }
+
+    .preview-col.no-preview .download {
+      display: none;
+    }
+
+    .download {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+      left: 16px;
+      z-index: var(--z-bar);
+      min-height: 54px;
+      box-shadow: var(--shadow-md);
     }
   }
 </style>

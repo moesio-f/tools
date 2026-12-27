@@ -4,13 +4,16 @@
   import { createPagesForSource, type PdfMetadata } from '../lib/pdf/model';
   import {
     COMPRESSION_PRESETS,
-    COMPRESSION_PRESET_ORDER,
     DEFAULT_COMPRESSOR_PRESET,
     type CompressionPreset,
   } from '../lib/pdf/presets';
   import { PdfError } from '../lib/pdf/protocol';
   import { PdfWorkerClient } from '../lib/pdf/worker-client';
   import ConfirmDialog from '../lib/ui/ConfirmDialog.svelte';
+  import GroupSwitcher from '../lib/ui/GroupSwitcher.svelte';
+  import PresetOptions from '../lib/ui/PresetOptions.svelte';
+  import StepFlow from '../lib/ui/StepFlow.svelte';
+  import ToolIcon from '../lib/ui/ToolIcon.svelte';
 
   interface LoadedFile {
     sourceId: string;
@@ -182,14 +185,21 @@
   }
 </script>
 
-<section class="tool">
+<section class="tool narrow">
   <header class="page-intro">
     <h1>Comprimir PDF</h1>
     <p>Reduza o tamanho de um PDF.</p>
   </header>
 
+  <GroupSwitcher current="pdf-compress" />
+  <StepFlow
+    steps={['Adicionar', 'Comprimir', 'Baixar']}
+    current={!loaded ? 0 : result ? 2 : 1}
+  />
+
   <div
     class="dropzone card"
+    class:compact={!!loaded}
     class:drag-over={dragOver}
     role="region"
     aria-label="Adicionar PDF"
@@ -227,32 +237,16 @@
 
   {#if loaded}
     <section class="panel card">
-      <div class="file-info">
-        <strong>{loaded.name}</strong>
-        <span class="num">{formatBytes(loaded.size)}</span>
+      <div class="doc-plate">
+        <span class="icon-plate lg" style="--tool-tint:#cf4b2a">
+          <ToolIcon icon="pdf" size={26} />
+        </span>
+        <span class="doc-plate-text">
+          <strong>{loaded.name}</strong>
+          <span class="doc-plate-size num">{loaded.pageCount} páginas · {formatBytes(loaded.size)}</span>
+        </span>
       </div>
-
-      <fieldset class="presets">
-        <legend>Compressão</legend>
-        {#each COMPRESSION_PRESET_ORDER as id (id)}
-          {@const config = COMPRESSION_PRESETS[id]}
-          <label>
-            <input
-              type="radio"
-              name="compress-preset"
-              value={id}
-              checked={preset === id}
-              onchange={() => selectPreset(id)}
-            />
-            <span class="preset-name">{config.label}</span>
-            <span class="preset-hint">
-              {config.flatten
-                ? 'Recomprime imagens e pode aplainar as páginas; o texto pode deixar de ser selecionável'
-                : 'Mantém o texto selecionável'}
-            </span>
-          </label>
-        {/each}
-      </fieldset>
+      <PresetOptions name="compress-preset" wide bind:value={preset} onSelect={selectPreset} />
 
       <div class="actions">
         <button
@@ -269,11 +263,21 @@
       </div>
 
       {#if result}
-        <div class="result" role="status">
-          <p>
-            <strong>Tamanho original:</strong> {formatBytes(result.originalSize)} ·
-            <strong>Tamanho final:</strong> {formatBytes(result.finalSize)}
-          </p>
+        <div class="result-panel" class:warn={result.usedOriginal || result.usedFallback} role="status">
+          <div class="stats">
+            <span class="stat">
+              <span class="stat-label">Original</span>
+              <span class="stat-value num">{formatBytes(result.originalSize)}</span>
+            </span>
+            <span class="stat">
+              <span class="stat-label">Final</span>
+              <span class="stat-value num">{formatBytes(result.finalSize)}</span>
+            </span>
+            <span class="stat">
+              <span class="stat-label">Economia</span>
+              <span class="stat-value num">{result.usedOriginal || result.originalSize === 0 ? '0%' : `-${Math.round((1 - result.finalSize / result.originalSize) * 100)}%`}</span>
+            </span>
+          </div>
           {#if result.usedOriginal}
             <p class="hint">
               Este PDF já está otimizado. Mantivemos e oferecemos o arquivo original sem alterações.
@@ -306,26 +310,8 @@
   .panel {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 16px;
-  }
-
-  .file-info {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 14px;
-  }
-
-  .file-info strong {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .file-info span {
-    color: var(--text-2);
+    gap: 18px;
+    padding: 20px;
   }
 
   .actions {
@@ -337,22 +323,52 @@
     color: var(--text-2);
   }
 
-  .result {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-    font-size: 14px;
+  .actions .btn {
+    min-height: 48px;
+    padding-inline: 22px;
   }
 
-  .result p {
-    margin: 0;
+  .result-panel .btn {
+    min-height: 48px;
+    padding-inline: 22px;
   }
 
-  .result .hint {
-    font-size: 13px;
-    color: var(--text-2);
+  @media (max-width: 767px) {
+    .tool {
+      padding-bottom: 84px;
+    }
+
+    .panel .actions {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+      left: 16px;
+      z-index: var(--z-bar);
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .panel .actions .btn {
+      flex: 1;
+      min-height: 52px;
+    }
+
+    .panel:has(.result-panel) .actions .btn {
+      display: none;
+    }
+
+    .result-panel .btn {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+      left: 16px;
+      z-index: var(--z-bar);
+      min-height: 54px;
+      box-shadow: var(--shadow-md);
+    }
   }
 </style>

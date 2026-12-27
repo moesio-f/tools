@@ -18,17 +18,15 @@
     type SourceFile,
   } from '../lib/pdf/model';
   import { chooseMetadata } from '../lib/pdf/plan';
-  import {
-    COMPRESSION_PRESETS,
-    COMPRESSION_PRESET_ORDER,
-    DEFAULT_EDITOR_PRESET,
-    type CompressionPreset,
-  } from '../lib/pdf/presets';
+  import { COMPRESSION_PRESETS, DEFAULT_EDITOR_PRESET, type CompressionPreset } from '../lib/pdf/presets';
   import { PdfError } from '../lib/pdf/protocol';
   import { closeAllPdf, closePdf } from '../lib/pdf/pdfjs';
   import { PdfWorkerClient } from '../lib/pdf/worker-client';
   import ConfirmDialog from '../lib/ui/ConfirmDialog.svelte';
   import DocActionButton from '../lib/ui/DocActionButton.svelte';
+  import GroupSwitcher from '../lib/ui/GroupSwitcher.svelte';
+  import PresetOptions from '../lib/ui/PresetOptions.svelte';
+  import StepFlow from '../lib/ui/StepFlow.svelte';
 
   interface ExportSummary {
     originalSize: number;
@@ -285,8 +283,15 @@
     <p>Junte, reorganize, extraia e comprima PDFs.</p>
   </header>
 
+  <GroupSwitcher current="pdf" />
+  <StepFlow
+    steps={['Adicionar', 'Organizar', 'Exportar']}
+    current={pages.length === 0 ? 0 : result ? 2 : 1}
+  />
+
   <div
     class="dropzone card"
+    class:compact={pages.length > 0}
     class:drag-over={fileDragOver}
     role="region"
     aria-label="Adicionar PDFs"
@@ -324,35 +329,19 @@
   {/if}
 
   {#if pages.length > 0}
-    <div class="notice" role="note">
-      Aviso: ao combinar ou reorganizar páginas, marcadores, formulários e links podem ser
-      removidos.
-    </div>
+    <div class="workspace">
+      <div class="ws-main">
+        <div class="notice" role="note">
+          Aviso: ao combinar ou reorganizar páginas, marcadores, formulários e links podem ser
+          removidos.
+        </div>
 
-    <div class="toolbar card">
-      <button class="btn" type="button" onclick={selectAllPages}>Selecionar todas</button>
-      <button class="btn" type="button" onclick={clearSelection}>Limpar seleção</button>
-      <label class="range">
-        Intervalo
-        <input
-          type="text"
-          bind:value={rangeInput}
-          placeholder="ex.: 2-4, 7"
-          aria-label="Intervalo de páginas"
-          onkeydown={(event) => {
-            if (event.key === 'Enter') applyRange();
-          }}
-        />
-      </label>
-      <button class="btn" type="button" onclick={applyRange}>Aplicar intervalo</button>
-      <span class="count">{selectedCount} de {pages.length} selecionadas</span>
-    </div>
-
-    <div class="grid">
+        <div class="grid">
       {#each pages as page, index (page.id)}
         {@const bytes = bytesBySource.get(page.sourceId)}
         <article
-          class="page card"
+          class="doc-item card"
+          class:selected={selected.has(page.id)}
           class:dragging={dragIndex === index}
           class:dragover={dragOver === index}
           draggable="true"
@@ -364,8 +353,8 @@
           ondrop={(event) => onDropCard(event, index)}
           ondragend={onDragEnd}
         >
-          <div class="page-head">
-            <label class="check">
+          <div class="doc-head">
+            <label class="doc-check">
               <input
                 type="checkbox"
                 checked={selected.has(page.id)}
@@ -374,7 +363,7 @@
               />
               <span>Página {index + 1}</span>
             </label>
-            <span class="page-source" title={sourceName(page.sourceId)}>
+            <span class="doc-source" title={sourceName(page.sourceId)}>
               {sourceName(page.sourceId)}
             </span>
           </div>
@@ -391,7 +380,7 @@
             <div class="thumb-missing">Prévia indisponível</div>
           {/if}
 
-          <div class="page-actions">
+          <div class="doc-actions">
             <DocActionButton
               kind="before"
               disabled={index === 0}
@@ -410,7 +399,10 @@
               onclick={() => rotate(page.id)}
               aria-label={`Girar página ${index + 1} 90 graus`}
             >
-              Girar
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+              </svg>
+              <span class="act-label">Girar</span>
             </button>
             <button
               class="btn ghost sm"
@@ -418,7 +410,11 @@
               onclick={() => duplicate(page.id)}
               aria-label={`Duplicar página ${index + 1}`}
             >
-              Duplicar
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="12" height="12" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span class="act-label">Duplicar</span>
             </button>
             <DocActionButton
               kind="remove"
@@ -427,29 +423,38 @@
             />
           </div>
         </article>
-      {/each}
-    </div>
-
-    <section class="export card">
-      <h2>Exportar</h2>
-      <fieldset class="presets">
-        <legend>Compressão</legend>
-        {#each COMPRESSION_PRESET_ORDER as id (id)}
-          {@const config = COMPRESSION_PRESETS[id]}
-          <label>
-            <input type="radio" name="compression" value={id} bind:group={preset} />
-            <span class="preset-name">{config.label}</span>
-            {#if config.flatten}
-              <span class="preset-hint">
-                Recomprime imagens e pode aplainar as páginas; o texto pode deixar de ser
-                selecionável
-              </span>
-            {:else}
-              <span class="preset-hint">Mantém o texto selecionável</span>
-            {/if}
-          </label>
         {/each}
-      </fieldset>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <section class="card inspector-panel">
+          <h2 class="section-label">Seleção</h2>
+          <div class="toolbar">
+            <div class="toolbar-row">
+              <button class="btn" type="button" onclick={selectAllPages}>Selecionar todas</button>
+              <button class="btn" type="button" onclick={clearSelection}>Limpar seleção</button>
+            </div>
+            <label class="range">
+              Intervalo
+              <input
+                type="text"
+                bind:value={rangeInput}
+                placeholder="ex.: 2-4, 7"
+                aria-label="Intervalo de páginas"
+                onkeydown={(event) => {
+                  if (event.key === 'Enter') applyRange();
+                }}
+              />
+            </label>
+            <button class="btn" type="button" onclick={applyRange}>Aplicar intervalo</button>
+            <span class="count num">{selectedCount} de {pages.length} selecionadas</span>
+          </div>
+        </section>
+
+        <section class="export card">
+          <h2>Exportar</h2>
+          <PresetOptions name="compression" bind:value={preset} />
       <div class="actions">
         <button class="btn primary" type="button" onclick={requestExport} disabled={!exportEnabled}>
           Exportar PDF
@@ -458,21 +463,32 @@
           <span role="status">{progress || 'Exportando…'}</span>
         {/if}
       </div>
-      {#if result}
-        <div class="result" role="status">
-          <p>
-            <strong>Tamanho original:</strong> {formatBytes(result.originalSize)} ·
-            <strong>Tamanho exportado:</strong> {formatBytes(result.exportedSize)} ·
-            <strong>Compressão:</strong> {COMPRESSION_PRESETS[result.preset].label}
-          </p>
-          {#if result.usedFallback}
-            <p class="hint">
-              O resultado comprimido não ficou menor; mantivemos o arquivo sem compressão.
-            </p>
+          {#if result}
+            <div class="result-panel" class:warn={result.usedFallback} role="status">
+              <div class="stats">
+                <span class="stat">
+                  <span class="stat-label">Original</span>
+                  <span class="stat-value num">{formatBytes(result.originalSize)}</span>
+                </span>
+                <span class="stat">
+                  <span class="stat-label">Exportado</span>
+                  <span class="stat-value num">{formatBytes(result.exportedSize)}</span>
+                </span>
+                <span class="stat">
+                  <span class="stat-label">Compressão</span>
+                  <span class="stat-value">{COMPRESSION_PRESETS[result.preset].label}</span>
+                </span>
+              </div>
+              {#if result.usedFallback}
+                <p class="hint">
+                  O resultado comprimido não ficou menor; mantivemos o arquivo sem compressão.
+                </p>
+              {/if}
+            </div>
           {/if}
-        </div>
-      {/if}
-    </section>
+        </section>
+      </aside>
+    </div>
   {/if}
 
   {#if showFlattenConfirm}
@@ -488,95 +504,112 @@
 
 <style>
   .notice {
-    padding: 10px 12px;
-    border: 1px solid var(--warning);
+    padding: 10px 14px;
+    border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border));
+    border-left: 3px solid var(--warning);
     border-radius: var(--radius-sm);
     background: var(--warning-soft);
     color: var(--warning);
-    font-size: 14px;
+    font-size: 13.5px;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .ws-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .inspector {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .inspector-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
   }
 
   .toolbar {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .toolbar-row {
+    display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 12px;
   }
 
   .range {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
     font-size: 14px;
     color: var(--text-2);
   }
 
   .range input {
-    width: 130px;
+    flex: 1;
+    min-width: 120px;
     min-height: 40px;
-    padding: 6px 8px;
+    padding: 6px 10px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .range input:focus {
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
     background: var(--surface);
   }
 
   .count {
-    margin-left: auto;
     font-size: 13px;
-    color: var(--text-3);
+    color: var(--text-2);
   }
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
     gap: 14px;
   }
 
-  .page {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px;
-    min-width: 0;
+  .doc-item {
     cursor: grab;
   }
 
-  .page:active {
+  .doc-item:active {
     cursor: grabbing;
   }
 
-  .page.dragging {
-    opacity: 0.5;
+  .doc-item.dragging {
+    opacity: 0.45;
+    box-shadow: var(--shadow-md);
   }
 
-  .page.dragover {
+  .doc-item.dragover {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-soft);
-  }
-
-  .page-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    font-size: 13px;
-  }
-
-  .check {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .page-source {
-    color: var(--text-3);
-    font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    box-shadow: inset 4px 0 0 var(--accent), var(--shadow-sm);
   }
 
   .thumb-missing {
@@ -590,16 +623,10 @@
     font-size: 12px;
   }
 
-  .page-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-  }
-
   .export {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     padding: 16px;
   }
 
@@ -616,32 +643,49 @@
     color: var(--text-2);
   }
 
-  .result {
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-    font-size: 14px;
+  .actions .btn {
+    width: 100%;
+    min-height: 48px;
+    padding-inline: 22px;
   }
 
-  .result p {
-    margin: 0;
-  }
+  @media (max-width: 1023px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
 
-  .result .hint {
-    margin-top: 4px;
-    font-size: 13px;
-    color: var(--text-2);
-  }
-
-  @media (max-width: 640px), (pointer: coarse) {
-    .range input {
-      min-height: 44px;
+    .inspector {
+      position: static;
     }
   }
 
-  @media (max-width: 640px) {
-    .count {
-      margin-left: 0;
-      flex-basis: 100%;
+  @media (max-width: 767px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .tool {
+      padding-bottom: 84px;
+    }
+
+    .export .actions {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+      left: 16px;
+      z-index: var(--z-bar);
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .export .actions .btn {
+      flex: 1;
+      min-height: 52px;
     }
   }
 </style>

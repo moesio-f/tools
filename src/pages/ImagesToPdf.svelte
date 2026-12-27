@@ -11,6 +11,8 @@
   import { ImagesPdfError } from '../lib/images-pdf/protocol';
   import { ImagesPdfWorkerClient } from '../lib/images-pdf/worker-client';
   import DocActionButton from '../lib/ui/DocActionButton.svelte';
+  import GroupSwitcher from '../lib/ui/GroupSwitcher.svelte';
+  import StepFlow from '../lib/ui/StepFlow.svelte';
 
   interface ImageEntry extends Identified {
     file: File;
@@ -186,8 +188,15 @@
     <p>Converta fotos em um PDF com uma página A4 por imagem.</p>
   </header>
 
+  <GroupSwitcher current="images-to-pdf" />
+  <StepFlow
+    steps={['Adicionar fotos', 'Ordenar', 'Gerar PDF']}
+    current={items.length === 0 ? 0 : result ? 2 : 1}
+  />
+
   <div
     class="dropzone card"
+    class:compact={items.length > 0}
     class:drag-over={dragOver}
     role="region"
     aria-label="Adicionar imagens"
@@ -200,19 +209,28 @@
   >
     <div class="add-actions">
       <button
-        class="btn primary"
+        class="btn primary add-tile"
         type="button"
         onclick={() => cameraInput?.click()}
         disabled={loading || busy}
       >
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
         Tirar foto
       </button>
       <button
-        class="btn"
+        class="btn add-tile"
         type="button"
         onclick={() => fileInput?.click()}
         disabled={loading || busy}
       >
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
         Adicionar fotos
       </button>
     </div>
@@ -242,6 +260,8 @@
     <p class="error-box" role="alert">{error}</p>
   {/if}
 
+  <div class="workspace">
+    <div class="ws-main">
   {#if items.length === 0}
     <div class="empty card">
       Nenhuma imagem adicionada ainda. Tire uma foto ou escolha arquivos para começar.
@@ -249,13 +269,13 @@
   {:else}
     <ol class="images">
       {#each items as item, index (item.id)}
-        <li class="item card">
+        <li class="doc-item card">
           <img class="thumb" src={item.previewUrl} alt={`Imagem ${index + 1}: ${item.name}`} />
-          <div class="meta">
+          <div class="doc-meta">
             <strong title={item.name}>{index + 1}. {item.name}</strong>
             <span class="num">{formatBytes(item.size)}</span>
           </div>
-          <div class="item-actions">
+          <div class="doc-actions">
             <DocActionButton
               kind="before"
               disabled={index === 0}
@@ -277,9 +297,12 @@
         </li>
       {/each}
     </ol>
-  {/if}
+    {/if}
+    </div>
 
-  <section class="generate card">
+    <aside class="inspector">
+      <section class="generate card">
+        <h2 class="section-label">Gerar PDF</h2>
     <div class="actions">
       <button class="btn primary" type="button" onclick={generate} disabled={!canGenerate}>
         {busy ? 'Gerando…' : 'Gerar PDF'}
@@ -289,43 +312,72 @@
       {/if}
     </div>
     {#if result}
-      <div class="result" role="status">
+      <div class="result-panel" role="status">
         <p>PDF pronto com {items.length} {items.length === 1 ? 'página' : 'páginas'}.</p>
         <a class="btn primary download" href={result.url} download={result.name}>Baixar PDF</a>
       </div>
     {/if}
-  </section>
+      </section>
+    </aside>
+  </div>
 </section>
+  
 
 <style>
   .add-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
+  }
+
+  .add-tile {
+    flex-direction: column;
+    gap: 8px;
+    min-width: 168px;
+    min-height: 64px;
+    padding: 14px 20px;
+    border-radius: var(--radius);
+    font-size: 15px;
   }
 
   .empty {
     padding: 32px 20px;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface);
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--border-strong) 45%, transparent) 1px,
+      transparent 1.3px
+    );
+    background-size: 18px 18px;
     color: var(--text-2);
     text-align: center;
   }
 
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .ws-main {
+    min-width: 0;
+  }
+
+  .inspector {
+    position: sticky;
+    top: 24px;
+  }
+
   .images {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  .item {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-    padding: 10px;
   }
 
   .thumb {
@@ -336,34 +388,10 @@
     background: var(--surface-2);
   }
 
-  .meta {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
-  }
-
-  .meta strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .meta span {
-    color: var(--text-3);
-    font-size: 12px;
-  }
-
-  .item-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-  }
-
   .generate {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     padding: 16px;
   }
 
@@ -376,23 +404,68 @@
     color: var(--text-2);
   }
 
-  .result {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-    font-size: 14px;
+  .actions .btn {
+    width: 100%;
+    min-height: 48px;
+    padding-inline: 22px;
   }
 
-  .result p {
-    margin: 0;
+  .result-panel .btn {
+    min-height: 48px;
+    padding-inline: 22px;
   }
 
-  @media (max-width: 520px) {
-    .images {
+  @media (max-width: 1023px) {
+    .workspace {
       grid-template-columns: 1fr;
+    }
+
+    .inspector {
+      position: static;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .tool {
+      padding-bottom: 84px;
+    }
+
+    .images {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .generate .actions {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+      left: 16px;
+      z-index: var(--z-bar);
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .generate .actions .btn {
+      flex: 1;
+      min-height: 52px;
+    }
+
+    .generate:has(.result-panel) .actions .btn {
+      display: none;
+    }
+
+    .result-panel .btn {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
+      left: 16px;
+      z-index: var(--z-bar);
+      min-height: 54px;
+      box-shadow: var(--shadow-md);
     }
   }
 </style>

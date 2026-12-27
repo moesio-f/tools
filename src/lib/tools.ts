@@ -1,24 +1,64 @@
+export type ToolGroup = 'documentos' | 'texto';
+
 export interface Tool {
   route: 'base64' | 'qr' | 'pdf' | 'pdf-compress' | 'images-to-pdf';
   label: string;
+  shortLabel: string;
   blurb: string;
   icon: string;
+  group: ToolGroup;
+  tint: string;
 }
 
+export const GROUPS: readonly { id: ToolGroup; label: string }[] = [
+  { id: 'documentos', label: 'Documentos' },
+  { id: 'texto', label: 'Texto' },
+];
+
 export const TOOLS: readonly Tool[] = [
-  { route: 'pdf', label: 'Editor de PDF', blurb: 'Juntar, organizar e comprimir PDFs', icon: 'pdf' },
+  {
+    route: 'pdf',
+    label: 'Editor de PDF',
+    shortLabel: 'PDF',
+    blurb: 'Juntar, organizar e comprimir PDFs',
+    icon: 'pdf',
+    group: 'documentos',
+    tint: '#cf4b2a',
+  },
   {
     route: 'pdf-compress',
     label: 'Comprimir PDF',
+    shortLabel: 'Comprimir',
     blurb: 'Reduzir o tamanho de um PDF',
     icon: 'pdf-compress',
+    group: 'documentos',
+    tint: '#7c5cd6',
   },
   {
     route: 'images-to-pdf',
     label: 'Imagens para PDF',
+    shortLabel: 'Imagens',
     blurb: 'Converter fotos em um PDF A4',
     icon: 'images-to-pdf',
+    group: 'documentos',
+    tint: '#0e9384',
   },
-  { route: 'base64', label: 'Base64', blurb: 'Codificar e decodificar texto', icon: 'base64' },
-  { route: 'qr', label: 'QR code', blurb: 'Gerar QR com ícone no centro', icon: 'qr' },
+  {
+    route: 'qr',
+    label: 'QR code',
+    shortLabel: 'QR code',
+    blurb: 'Gerar QR com ícone no centro',
+    icon: 'qr',
+    group: 'texto',
+    tint: '#2456e6',
+  },
+  {
+    route: 'base64',
+    label: 'Base64',
+    shortLabel: 'Base64',
+    blurb: 'Codificar e decodificar texto',
+    icon: 'base64',
+    group: 'texto',
+    tint: '#b97d10',
+  },
 ];
