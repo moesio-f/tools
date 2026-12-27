@@ -45,6 +45,10 @@ For a received response the page SHALL show a body view chosen by content kind: 
 - **WHEN** the response is HTML
 - **THEN** the body view defaults to a sandboxed preview in which scripts do not run, and a source toggle shows the raw HTML as text
 
+#### Scenario: HTML preview can go full-screen
+- **WHEN** the response is HTML and the user activates the full-screen action in the preview
+- **THEN** the preview fills the screen until the user exits full-screen, with scripts still not running
+
 #### Scenario: Image renders as an image
 - **WHEN** the response content type is an image type
 - **THEN** the body view shows the image itself
