@@ -1,0 +1,92 @@
+## MODIFIED Requirements
+
+### Requirement: Tool menu as the home page
+The home page SHALL present one card per tool in a fixed order defined in code, arranged in labeled group sections: "Documentos" (PDF editor, PDF compressor, images-to-PDF converter), followed by "Texto" (QR generator, Base64 codec), followed by "Rede" (HTTP requester). Each group SHALL have a visible heading in Brazilian Portuguese. Each card SHALL show the tool's name, a one-line description in Brazilian Portuguese, and an icon in a tinted icon plate, and SHALL be a single link that navigates to that tool's page. The home page SHALL open with a short heading and a single trust line stating that everything runs in the browser. Cards MAY use a featured layout for the first tool of a group.
+
+#### Scenario: Opening the app
+- **WHEN** the user opens the site with no hash or an empty hash
+- **THEN** the home page shows the Documentos, Texto, and Rede group sections with one card for each shipped tool, each linking to that tool's page
+
+#### Scenario: Entering a tool from the menu
+- **WHEN** the user activates a tool's card
+- **THEN** the browser navigates to that tool's page without a full page reload
+
+#### Scenario: Home opens as a quiet hub
+- **WHEN** the user opens the home page
+- **THEN** the page shows a short heading, one trust line about local execution, and the tools grouped under Documentos, Texto, and Rede headings with no extra promotional copy
+
+### Requirement: Grouped navigation mirrors the menu
+Navigation SHALL present the brand as the link to the home page and links to every tool, grouped under the headings "Documentos", "Texto", and "Rede" on wide viewports, generated from the same list as the home page and using the same tool names. The link matching the current page SHALL be visually marked as current, including the home link when the user is on the home page. On phone-sized viewports the navigation SHALL be a bottom bar with four destinations, Início, Documentos, QR code and Base64, where Documentos links to the Documentos group's first tool and is marked current on any Documentos page. There SHALL NOT be a disclosure ("Menu") control.
+
+#### Scenario: Navigation follows the current page
+- **WHEN** the user is on a tool's page on a wide viewport
+- **THEN** the navigation shows that tool's link as current under its group heading and provides a link back to the home page
+
+#### Scenario: Home is marked current
+- **WHEN** the user opens the home page
+- **THEN** the Início navigation item is marked current and the brand remains a link to the home page
+
+#### Scenario: Desktop grouped sidebar
+- **WHEN** the user opens the site on a wide viewport
+- **THEN** a sidebar lists Início and one link per tool under the Documentos, Texto, and Rede group headings, with no disclosure control
+
+#### Scenario: Mobile bottom navigation
+- **WHEN** the user opens the site on a phone-sized viewport
+- **THEN** the bottom navigation shows exactly Início, Documentos, QR code and Base64, and on a Comprimir PDF page the Documentos item is marked current
+
+### Requirement: Trust footer
+The system SHALL show a footer on every page with a plain-language Brazilian Portuguese statement that tools run in the browser and that the user's files and texts do not leave the device, plus a link to the GitHub repository at `https://github.com/moesio-f/tools`. The footer SHALL NOT mention the MIT license. The HTTP requester page SHALL NOT rely on the footer claim alone: it SHALL carry its own on-page notice that its request goes directly to the entered URL.
+
+#### Scenario: Footer on every page
+- **WHEN** the user opens the home page or any tool page
+- **THEN** the footer shows the local-execution statement and a GitHub repository link
+
+#### Scenario: No license mention in the UI
+- **WHEN** the footer is rendered
+- **THEN** it does not contain the text "MIT"
+
+#### Scenario: Requester page carries its own notice
+- **WHEN** the user opens the HTTP requester page
+- **THEN** the page itself states, in Brazilian Portuguese, that the request goes directly from the browser to the entered URL
+
+### Requirement: Hash routing with the menu as default
+The system SHALL route `#/base64` to the Base64 codec page, `#/qr` to the QR generator page, `#/pdf` to the PDF editor page, `#/pdf-compress` to the PDF compressor page, `#/images-to-pdf` to the images-to-PDF page, and `#/http` to the HTTP requester page, using the URL hash so every page is reachable by a direct link with no server. An empty or unknown hash SHALL land on the home menu. Navigation between pages SHALL NOT trigger a full page reload.
+
+#### Scenario: Unknown route
+- **WHEN** the user opens a URL with a hash that matches no tool
+- **THEN** the home menu is shown
+
+#### Scenario: Direct deep link
+- **WHEN** the user opens `#/qr` in a new tab
+- **THEN** the QR generator page loads, with no server round trip beyond fetching the static assets
+
+#### Scenario: Direct PDF editor link
+- **WHEN** the user opens `#/pdf` in a new tab
+- **THEN** the PDF editor page loads without a full page reload from the home menu and the navigation marks the PDF editor link (or the Documentos item on mobile) as current
+
+#### Scenario: Direct PDF compressor link
+- **WHEN** the user opens `#/pdf-compress` in a new tab
+- **THEN** the PDF compressor page loads without a full page reload and the navigation marks the PDF compressor link (or the Documentos item on mobile) as current
+
+#### Scenario: Direct images-to-PDF link
+- **WHEN** the user opens `#/images-to-pdf` in a new tab
+- **THEN** the images-to-PDF page loads without a full page reload and the navigation marks the images-to-PDF link (or the Documentos item on mobile) as current
+
+#### Scenario: Direct HTTP requester link
+- **WHEN** the user opens `#/http` in a new tab
+- **THEN** the HTTP requester page loads without a full page reload from the home menu and the navigation marks the HTTP requester link as current on a wide viewport
+
+### Requirement: Local execution
+The app SHALL be a static site with no backend of its own. It SHALL NOT send tool inputs or any user data to any server of its own, and SHALL NOT use cookies, accounts or analytics. All UI text and tool logic SHALL run in the browser. The single exception is the HTTP requester: on explicit user action it SHALL send exactly the request the user composed, by default directly from the browser to the user-entered URL, and SHALL NOT retain it after reload. Its opt-in proxy mode MAY route that request through the user-visible proxy endpoint instead, under an on-page warning, and SHALL remain off by default.
+
+#### Scenario: No data leaves the device
+- **WHEN** the user pastes text into any tool other than the HTTP requester
+- **THEN** no network request carries that text; the tool works offline once the assets are loaded
+
+#### Scenario: Requester sends only the composed request, only to the entered URL
+- **WHEN** the user sends a request in the HTTP requester with proxy mode off
+- **THEN** the request goes directly to the entered URL's host and nowhere else, and reloading the page clears the composed request and the response
+
+#### Scenario: Proxy mode is the documented exception
+- **WHEN** the user enables proxy mode in the HTTP requester
+- **THEN** the request goes to the user-visible proxy endpoint instead, under the on-page warning
