@@ -64,6 +64,6 @@ export default defineConfig({
   base: BASE,
   plugins: [svelte(), pdfjsAssets()],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'companion/**/*.test.mjs'],
   },
 });

@@ -1,7 +1,7 @@
-export type ToolGroup = 'documentos' | 'texto';
+export type ToolGroup = 'documentos' | 'texto' | 'rede';
 
 export interface Tool {
-  route: 'base64' | 'qr' | 'pdf' | 'pdf-compress' | 'images-to-pdf';
+  route: 'base64' | 'qr' | 'pdf' | 'pdf-compress' | 'images-to-pdf' | 'http';
   label: string;
   shortLabel: string;
   blurb: string;
@@ -13,6 +13,7 @@ export interface Tool {
 export const GROUPS: readonly { id: ToolGroup; label: string }[] = [
   { id: 'documentos', label: 'Documentos' },
   { id: 'texto', label: 'Texto' },
+  { id: 'rede', label: 'Rede' },
 ];
 
 export const TOOLS: readonly Tool[] = [
@@ -60,5 +61,14 @@ export const TOOLS: readonly Tool[] = [
     icon: 'base64',
     group: 'texto',
     tint: '#b97d10',
+  },
+  {
+    route: 'http',
+    label: 'Requisição HTTP',
+    shortLabel: 'HTTP',
+    blurb: 'Enviar pedidos HTTP e ler a resposta',
+    icon: 'http',
+    group: 'rede',
+    tint: '#0e7490',
   },
 ];

@@ -3,8 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "bin": {
+    "tools-companion": "./companion/companion.mjs"
+  },
   "scripts": {
     "dev": "vite",
+    "companion": "node companion/companion.mjs",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run"

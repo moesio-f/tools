@@ -6,6 +6,7 @@
   import ToolIcon from './lib/ui/ToolIcon.svelte';
   import Base64 from './pages/Base64.svelte';
   import Home from './pages/Home.svelte';
+  import HttpRequester from './pages/HttpRequester.svelte';
   import Qr from './pages/Qr.svelte';
 
   let PdfPage = $state<Component | null>(null);
@@ -170,6 +171,8 @@
             {:else}
               <p>Carregando…</p>
             {/if}
+          {:else if router.page === 'http'}
+            <HttpRequester />
           {:else}
             <Qr />
           {/if}
