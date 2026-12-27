@@ -78,7 +78,7 @@
   {#if url}
     <img src={url} alt={label} draggable="false" />
   {:else if failed}
-    <span class="placeholder" role="img" aria-label={`${label} — prévia indisponível`}>
+    <span class="placeholder" role="img" aria-label={`${label}: prévia indisponível`}>
       Prévia indisponível
     </span>
   {:else}
