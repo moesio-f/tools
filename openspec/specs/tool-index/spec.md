@@ -2,16 +2,16 @@
 
 ## Purpose
 
-App shell: home menu with one card per tool, header nav generated from the same list, hash routing, and light/dark theme.
+App shell: home menu grouped under Documentos and Texto, grouped navigation generated from the same list, hash routing, and light/dark theme.
 
 ## Requirements
 
 ### Requirement: Tool menu as the home page
-The home page SHALL present one card per tool, in a fixed order defined in code, arranged in a flat responsive grid. Each card SHALL show the tool's name, a one-line description in Brazilian Portuguese, and an icon in an icon plate, and SHALL be a single link that navigates to that tool's page. The home page SHALL open with a short heading and a single trust line stating that everything runs in the browser; it SHALL NOT add decorative labels, category tags, or extra call-to-action text to the cards. The system SHALL ship with cards for the Base64 codec, the QR generator, the PDF editor, the PDF compressor and the images-to-PDF converter.
+The home page SHALL present one card per tool in a fixed order defined in code, arranged in two labeled group sections: "Documentos" (PDF editor, PDF compressor, images-to-PDF converter) followed by "Texto" (QR generator, Base64 codec). Each group SHALL have a visible heading in Brazilian Portuguese. Each card SHALL show the tool's name, a one-line description in Brazilian Portuguese, and an icon in a tinted icon plate, and SHALL be a single link that navigates to that tool's page. The home page SHALL open with a short heading and a single trust line stating that everything runs in the browser. Cards MAY use a featured layout for the first tool of a group.
 
 #### Scenario: Opening the app
 - **WHEN** the user opens the site with no hash or an empty hash
-- **THEN** the home page shows one card for each shipped tool, each linking to that tool's page
+- **THEN** the home page shows the Documentos and Texto group sections with one card for each shipped tool, each linking to that tool's page
 
 #### Scenario: Entering a tool from the menu
 - **WHEN** the user activates a tool's card
@@ -19,26 +19,33 @@ The home page SHALL present one card per tool, in a fixed order defined in code,
 
 #### Scenario: Home opens as a quiet hub
 - **WHEN** the user opens the home page
-- **THEN** the page shows a short heading, one trust line about local execution, and the flat tool card grid with no extra CTA or category copy
+- **THEN** the page shows a short heading, one trust line about local execution, and the tools grouped under Documentos and Texto headings with no extra promotional copy
 
-### Requirement: Header navigation mirrors the menu
-The header SHALL expose the brand as the single link to the home page and a disclosure control labeled "Menu" with a chevron. Activating the disclosure SHALL reveal a menu listing the home page and one link per tool, using the same names as the menu cards. The link matching the current page SHALL be visually marked as current, including the home link when the user is on the home page. The menu SHALL close when a link is activated, when Escape is pressed, and when the user clicks outside it. The header SHALL NOT display inline tool links outside the disclosure at any viewport width.
+### Requirement: Grouped navigation mirrors the menu
+Navigation SHALL present the brand as the link to the home page and links to every tool, grouped under the headings "Documentos" and "Texto" on wide viewports, generated from the same list as the home page and using the same tool names. The link matching the current page SHALL be visually marked as current, including the home link when the user is on the home page. On phone-sized viewports the navigation SHALL be a bottom bar with four destinations — Início, Documentos, QR code and Base64 — where Documentos links to the Documentos group's first tool and is marked current on any Documentos page. There SHALL NOT be a disclosure ("Menu") control.
 
 #### Scenario: Navigation follows the current page
-- **WHEN** the user is on a tool's page and opens the Menu disclosure
-- **THEN** the menu shows that tool's link as the current one and provides a link back to the home page
+- **WHEN** the user is on a tool's page on a wide viewport
+- **THEN** the navigation shows that tool's link as current under its group heading and provides a link back to the home page
 
 #### Scenario: Home is marked current
-- **WHEN** the user opens the Menu disclosure while on the home page
-- **THEN** the menu shows the home link as the current one and the brand remains the single home link
+- **WHEN** the user opens the home page
+- **THEN** the Início navigation item is marked current and the brand remains a link to the home page
 
-#### Scenario: Menu dismisses
-- **WHEN** the menu is open and the user activates a link, presses Escape, or clicks outside the menu
-- **THEN** the menu closes
+#### Scenario: Desktop grouped sidebar
+- **WHEN** the user opens the site on a wide viewport
+- **THEN** a sidebar lists Início and one link per tool under the Documentos and Texto group headings, with no disclosure control
 
-#### Scenario: Mobile disclosure
+#### Scenario: Mobile bottom navigation
 - **WHEN** the user opens the site on a phone-sized viewport
-- **THEN** the header shows the brand, the Menu disclosure, and the theme toggle without a second navigation row, and the disclosure reveals every tool link
+- **THEN** the bottom navigation shows exactly Início, Documentos, QR code and Base64, and on a Comprimir PDF page the Documentos item is marked current
+
+### Requirement: Documentos group switcher
+Each Documentos page SHALL show a switcher listing the three Documentos tools in fixed order, with the current tool visually marked, linking to the sibling pages with the same tool names as the navigation.
+
+#### Scenario: Switching within Documentos
+- **WHEN** the user is on the Comprimir PDF page
+- **THEN** the switcher shows Editor de PDF, Comprimir PDF (current) and Imagens para PDF, and activating another item navigates to that tool without a full page reload
 
 ### Requirement: Trust footer
 The system SHALL show a footer on every page with a plain-language Brazilian Portuguese statement that tools run in the browser and that the user's files and texts do not leave the device, plus a link to the GitHub repository at `https://github.com/moesio-f/tools`. The footer SHALL NOT mention the MIT license.
@@ -64,15 +71,15 @@ The system SHALL route `#/base64` to the Base64 codec page, `#/qr` to the QR gen
 
 #### Scenario: Direct PDF editor link
 - **WHEN** the user opens `#/pdf` in a new tab
-- **THEN** the PDF editor page loads without a full page reload from the home menu and the header marks the PDF link as current
+- **THEN** the PDF editor page loads without a full page reload from the home menu and the navigation marks the PDF editor link (or the Documentos item on mobile) as current
 
 #### Scenario: Direct PDF compressor link
 - **WHEN** the user opens `#/pdf-compress` in a new tab
-- **THEN** the PDF compressor page loads without a full page reload and the header marks its link as current
+- **THEN** the PDF compressor page loads without a full page reload and the navigation marks the PDF compressor link (or the Documentos item on mobile) as current
 
 #### Scenario: Direct images-to-PDF link
 - **WHEN** the user opens `#/images-to-pdf` in a new tab
-- **THEN** the images-to-PDF page loads without a full page reload and the header marks its link as current
+- **THEN** the images-to-PDF page loads without a full page reload and the navigation marks the Imagens para PDF link (or the Documentos item on mobile) as current
 
 ### Requirement: Light and dark theme
 The system SHALL follow the operating system's color scheme by default and SHALL offer a toggle between light and dark theme. The user's manual choice SHALL persist across visits and SHALL apply again on the next load. All UI text SHALL be in Brazilian Portuguese.
