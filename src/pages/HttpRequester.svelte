@@ -49,6 +49,7 @@
   let responseTab = $state<'body' | 'headers'>('body');
   let jsonMode = $state<'pretty' | 'raw'>('pretty');
   let htmlMode = $state<'preview' | 'source'>('preview');
+  let previewFrame = $state<HTMLIFrameElement | null>(null);
   let copyStatus = $state('');
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let controller: AbortController | null = null;
@@ -179,6 +180,10 @@
     }
   }
 
+  function goFullscreen() {
+    void previewFrame?.requestFullscreen?.().catch(() => {});
+  }
+
   async function copyBodyText() {
     if (!result?.text) return;
     const ok = await copy(result.text);
@@ -203,7 +208,7 @@
     <p>
       Por padrão, a requisição vai direto do seu navegador para a URL digitada, sem armazenamento.
       Alguns sites e APIs não permitem que o navegador leia a resposta (CORS); nesses casos esta
-      página mostra um aviso em vez da resposta. O programa local opcional abaixo (companheiro)
+      página mostra um aviso em vez da resposta. O programa local opcional abaixo (companion)
       roda no seu computador e encaminha o pedido ao site digitado: ative apenas depois de ler o
       aviso dele.
     </p>
@@ -307,19 +312,19 @@
     <div class="proxy-area">
       <label class="check">
         <input type="checkbox" bind:checked={proxyOn} disabled={sending} />
-        Usar programa local (companheiro)
+        Usar programa local (companion)
       </label>
       {#if proxyOn}
         <div class="result-panel warn proxy-warning" role="note">
           <p>
             <strong>Programa local ativado.</strong> Seu pedido passa por um programa rodando
             neste computador, que vê o pedido completo (método, cabeçalhos e corpo) e a resposta
-            inteira antes desta página. Execute somente o companheiro obtido do código-fonte
+            inteira antes desta página. Execute somente o companion obtido do código-fonte
             deste projeto, mantendo o terminal dele aberto enquanto usa a ferramenta.
           </p>
         </div>
         <label class="field">
-          <span>Endpoint do programa local</span>
+          <span>Endpoint do companion</span>
           <input
             type="text"
             bind:value={proxyTemplate}
@@ -335,7 +340,7 @@
         </label>
         <p class="hint">
           O marcador {'{url}'} é substituído pelo endereço digitado, codificado. Rode o
-          companheiro com npx -y --allow-git=all github:moesio-f/tools (sem clonar o
+          companion com npx -y --allow-git=all github:moesio-f/tools (sem clonar o
           repositório) ou, a
           partir de uma cópia dele, com npm run companion. Nada disto é
           salvo: recarregar a página apaga o endpoint.
@@ -441,6 +446,10 @@
           </div>
         {/if}
 
+        {#if responseTab === 'body' && result.kind === 'html' && htmlMode === 'preview'}
+          <button class="btn sm" type="button" onclick={goFullscreen}>Tela cheia</button>
+        {/if}
+
         {#if responseTab === 'body' && result.text !== null}
           <button class="btn sm" type="button" onclick={copyBodyText} disabled={!result.text}>
             {copyStatus || 'Copiar'}
@@ -471,8 +480,10 @@
         {#if htmlMode === 'preview'}
           <iframe
             class="html-preview"
+            bind:this={previewFrame}
             title="Pré-visualização da resposta HTML"
             sandbox=""
+            allowfullscreen
             srcdoc={htmlSrcdoc}
           ></iframe>
           <p class="hint">
@@ -741,6 +752,12 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: #fff;
+  }
+
+  .html-preview:fullscreen {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
   }
 
   .image-output {

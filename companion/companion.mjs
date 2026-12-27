@@ -128,6 +128,6 @@ function isMainModule() {
 if (isMainModule()) {
   const port = Number(process.env.PORT ?? DEFAULT_PORT);
   createCompanion().listen(port, '127.0.0.1', () => {
-    console.log(`Companheiro local em http://127.0.0.1:${port}. Ctrl+C para encerrar.`);
+    console.log(`Companion local em http://127.0.0.1:${port}. Ctrl+C para encerrar.`);
   });
 }
