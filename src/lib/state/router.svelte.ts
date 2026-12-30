@@ -1,4 +1,4 @@
-export const ROUTES = ['base64', 'qr', 'pdf', 'pdf-compress', 'images-to-pdf', 'http'] as const;
+export const ROUTES = ['base64', 'qr', 'pdf', 'pdf-compress', 'images-to-pdf', 'http', 'cron'] as const;
 
 export type Route = (typeof ROUTES)[number];
 

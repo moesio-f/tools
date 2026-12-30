@@ -5,6 +5,7 @@
   import { GROUPS, TOOLS } from './lib/tools';
   import ToolIcon from './lib/ui/ToolIcon.svelte';
   import Base64 from './pages/Base64.svelte';
+  import Cron from './pages/Cron.svelte';
   import Home from './pages/Home.svelte';
   import HttpRequester from './pages/HttpRequester.svelte';
   import Qr from './pages/Qr.svelte';
@@ -173,6 +174,8 @@
             {/if}
           {:else if router.page === 'http'}
             <HttpRequester />
+          {:else if router.page === 'cron'}
+            <Cron />
           {:else}
             <Qr />
           {/if}

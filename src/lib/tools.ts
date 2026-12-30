@@ -1,7 +1,7 @@
-export type ToolGroup = 'documentos' | 'texto' | 'rede';
+export type ToolGroup = 'documentos' | 'texto' | 'rede' | 'desenvolvimento';
 
 export interface Tool {
-  route: 'base64' | 'qr' | 'pdf' | 'pdf-compress' | 'images-to-pdf' | 'http';
+  route: 'base64' | 'qr' | 'pdf' | 'pdf-compress' | 'images-to-pdf' | 'http' | 'cron';
   label: string;
   shortLabel: string;
   blurb: string;
@@ -14,6 +14,7 @@ export const GROUPS: readonly { id: ToolGroup; label: string }[] = [
   { id: 'documentos', label: 'Documentos' },
   { id: 'texto', label: 'Texto' },
   { id: 'rede', label: 'Rede' },
+  { id: 'desenvolvimento', label: 'Desenvolvimento' },
 ];
 
 export const TOOLS: readonly Tool[] = [
@@ -70,5 +71,14 @@ export const TOOLS: readonly Tool[] = [
     icon: 'http',
     group: 'rede',
     tint: '#0e7490',
+  },
+  {
+    route: 'cron',
+    label: 'Cron',
+    shortLabel: 'Cron',
+    blurb: 'Descrever horários cron e próximos disparos',
+    icon: 'cron',
+    group: 'desenvolvimento',
+    tint: '#4f46e5',
   },
 ];
