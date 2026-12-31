@@ -1,12 +1,15 @@
 <script lang="ts">
   import { decode, encode } from '../lib/base64/codec';
   import { copy } from '../lib/clipboard';
+  import { toastSuccess } from '../lib/state/toast.svelte';
+  import Segmented from '../lib/ui/Segmented.svelte';
+  import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
+  import Eraser from '@lucide/svelte/icons/eraser';
 
   let input = $state('');
   let direction = $state<'encode' | 'decode'>('encode');
   let urlSafe = $state(false);
-  let copyStatus = $state('');
-  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  let copyError = $state('');
 
   const result = $derived(direction === 'encode' ? encode(input, { urlSafe }) : decode(input, { urlSafe }));
   const output = $derived(result.ok ? result.value : '');
@@ -20,247 +23,122 @@
   async function copyOutput() {
     if (!output) return;
     const ok = await copy(output);
-    copyStatus = ok ? 'Copiado!' : 'Não foi possível copiar';
-    if (copyTimer) clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => (copyStatus = ''), 2000);
+    if (ok) {
+      copyError = '';
+      toastSuccess('Copiado!');
+    } else {
+      copyError = 'Não foi possível copiar';
+    }
+  }
+
+  function clearAll() {
+    input = '';
+    copyError = '';
   }
 </script>
 
-<section class="tool narrow">
-  <header class="page-intro">
-    <h1>Base64</h1>
-    <p>Codifique e decodifique texto em Base64.</p>
+<section class="mx-auto flex w-full max-w-[920px] flex-col gap-5">
+  <header class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-1.5">
+      <h1 class="text-2xl font-semibold tracking-tight">Base64</h1>
+      <p class="m-0 max-w-[70ch] text-sm text-surface-600-400">
+        Codifique e decodifique texto em Base64.
+      </p>
+    </div>
+    {#if input !== '' || copyError}
+      <button
+        class="btn btn-sm preset-tonal border border-surface-300-700"
+        type="button"
+        onclick={clearAll}
+        title="Limpar campos"
+      >
+        <Eraser size={14} aria-hidden="true" />
+        Limpar
+      </button>
+    {/if}
   </header>
 
-  <div class="controls">
-    <div class="segmented" role="group" aria-label="Direção">
-      <button
-        class="segment"
-        type="button"
-        aria-pressed={direction === 'encode'}
-        onclick={() => (direction = 'encode')}
-      >
-        Codificar
-      </button>
-      <button
-        class="segment"
-        type="button"
-        aria-pressed={direction === 'decode'}
-        onclick={() => (direction = 'decode')}
-      >
-        Decodificar
-      </button>
-    </div>
-    <label class="check">
-      <input type="checkbox" bind:checked={urlSafe} />
+  <div class="flex flex-wrap items-center gap-3">
+    <Segmented
+      options={[
+        { value: 'encode', label: 'Codificar' },
+        { value: 'decode', label: 'Decodificar' },
+      ]}
+      value={direction}
+      ariaLabel="Direção"
+      onchange={(next) => (direction = next as 'encode' | 'decode')}
+    />
+    <label
+      class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-surface-600-400 has-[:checked]:text-surface-950-50"
+    >
+      <input class="accent-primary-500" type="checkbox" bind:checked={urlSafe} />
       URL-safe
     </label>
   </div>
 
-  <div class="panes">
-    <label class="field pane">
-      <span>Entrada</span>
-      <textarea rows="10" bind:value={input} spellcheck="false"></textarea>
+  <div class="relative grid gap-4 md:grid-cols-2 max-md:gap-7">
+    <label
+      class="card preset-filled-surface-50-950 flex h-full flex-col overflow-hidden rounded-xl border border-surface-300-700 shadow-sm transition focus-within:border-primary-500 focus-within:ring-[3px] focus-within:ring-primary-500/25"
+    >
+      <span
+        class="flex h-12 flex-none items-center justify-between gap-2 border-b border-surface-300-700 bg-surface-100-900 px-4 text-sm font-medium text-surface-600-400"
+      >
+        Entrada
+      </span>
+      <textarea
+        class="block min-h-[240px] w-full flex-1 resize-none rounded-none border-0 bg-transparent p-4 font-mono text-sm leading-relaxed max-md:min-h-[180px]"
+        rows="10"
+        bind:value={input}
+        spellcheck="false"
+      ></textarea>
     </label>
 
     <button
-      class="swap-fab"
+      class="btn btn-icon preset-filled-surface-950-50 absolute top-1/2 left-1/2 z-[3] size-[52px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface-50-950 shadow-sm transition hover:scale-105 disabled:opacity-45 max-md:top-auto max-md:bottom-auto"
       type="button"
       onclick={swap}
       disabled={!output}
       aria-label="Trocar"
       title="Trocar"
     >
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M7 4v13M7 4L3.5 7.5M7 4l3.5 3.5M17 20V7M17 20l3.5-3.5M17 20l-3.5-3.5" />
-      </svg>
+      <ArrowUpDown size={20} aria-hidden="true" class="max-md:rotate-90" />
     </button>
 
-    <div class="field pane">
-      <div class="field-head">
-        <label for="base64-output">Saída</label>
+    <div
+      class="card preset-filled-surface-50-950 flex h-full flex-col overflow-hidden rounded-xl border border-surface-300-700 shadow-sm transition focus-within:border-primary-500 focus-within:ring-[3px] focus-within:ring-primary-500/25"
+    >
+      <div
+        class="flex h-12 flex-none items-center justify-between gap-2 border-b border-surface-300-700 bg-surface-100-900 px-4"
+      >
+        <label
+          for="base64-output"
+          class="text-sm font-medium text-surface-600-400"
+        >
+          Saída
+        </label>
         <button
-          class="btn primary"
+          class="btn preset-filled-surface-950-50 btn-sm"
           type="button"
           onclick={copyOutput}
           disabled={!output}
-          aria-live="polite"
         >
-          {copyStatus || 'Copiar'}
+          Copiar
         </button>
       </div>
       <textarea
         id="base64-output"
+        class="block min-h-[240px] w-full flex-1 resize-none rounded-none border-0 bg-transparent p-4 font-mono text-sm leading-relaxed max-md:min-h-[180px]"
         rows="10"
         readonly
         value={output}
-        aria-invalid={error ? 'true' : undefined}
+        aria-invalid={error || copyError ? 'true' : undefined}
         spellcheck="false"
       ></textarea>
       {#if error}
-        <span class="error" role="alert">{error}</span>
+        <span class="block px-4 pb-3 text-xs text-error-600-400" role="alert">{error}</span>
+      {:else if copyError}
+        <span class="block px-4 pb-3 text-xs text-error-600-400" role="alert">{copyError}</span>
       {/if}
     </div>
   </div>
 </section>
-
-<style>
-  .controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .controls .segmented {
-    padding: 5px;
-  }
-
-  .controls .segment {
-    min-height: 44px;
-    padding-inline: 22px;
-    font-size: 15px;
-  }
-
-  .check {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 16px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--surface);
-    font-size: 14px;
-    font-weight: 550;
-    color: var(--text-2);
-    cursor: pointer;
-    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
-  }
-
-  .check:hover {
-    border-color: var(--border-strong);
-    color: var(--text);
-  }
-
-  .check:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .check:has(input:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .check input {
-    accent-color: var(--accent);
-  }
-
-  .panes {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .pane {
-    gap: 0;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
-    transition: border-color 0.16s ease, box-shadow 0.16s ease;
-  }
-
-  .pane:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-  }
-
-  .pane > span,
-  .field-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface-2);
-  }
-
-  .field-head label {
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-3);
-  }
-
-  .pane textarea {
-    min-height: 240px;
-    padding: 14px 16px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .pane textarea:focus {
-    outline: none;
-    box-shadow: none;
-    border-color: transparent;
-  }
-
-  .pane .error {
-    padding: 0 16px 12px;
-  }
-
-  .swap-fab {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 52px;
-    height: 52px;
-    border: 2px solid var(--surface);
-    border-radius: 999px;
-    background: var(--primary);
-    color: var(--primary-text);
-    box-shadow: var(--shadow-md);
-    cursor: pointer;
-    transform: translate(-50%, -50%);
-    transition: transform 0.16s ease, opacity 0.16s ease;
-  }
-
-  .swap-fab:hover:not(:disabled) {
-    transform: translate(-50%, -50%) scale(1.07);
-  }
-
-  .swap-fab:active:not(:disabled) {
-    transform: translate(-50%, -50%) scale(0.97);
-  }
-
-  .swap-fab:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  @media (max-width: 720px) {
-    .panes {
-      grid-template-columns: 1fr;
-      gap: 28px;
-    }
-
-    .pane textarea {
-      min-height: 180px;
-    }
-  }
-</style>

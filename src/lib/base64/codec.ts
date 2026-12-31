@@ -13,6 +13,8 @@ export function encode(text: string, opts: { urlSafe?: boolean } = {}): Result {
   }
 }
 
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
 export function decode(input: string, _opts: { urlSafe?: boolean } = {}): Result {
   try {
     const cleaned = input.replace(/\s+/g, '');
@@ -25,10 +27,18 @@ export function decode(input: string, _opts: { urlSafe?: boolean } = {}): Result
     }
     const unpadded = cleaned.replace(/=+$/, '');
     const normalized = unpadded.replace(/-/g, '+').replace(/_/g, '/');
-    if (normalized.length % 4 === 1) {
+    const remainder = normalized.length % 4;
+    if (remainder === 1) {
       return { ok: false, error: 'Base64 inválido: comprimento inválido.' };
     }
-    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    if (remainder !== 0) {
+      const lastBits = ALPHABET.indexOf(normalized[normalized.length - 1] ?? '');
+      const unusedMask = remainder === 2 ? 0x0f : 0x03;
+      if ((lastBits & unusedMask) !== 0) {
+        return { ok: false, error: 'Base64 inválido: bits de preenchimento inválidos.' };
+      }
+    }
+    const padded = normalized + '='.repeat((4 - remainder) % 4);
     const binary = atob(padded);
     const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
     const value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);

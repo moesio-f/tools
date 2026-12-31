@@ -31,6 +31,17 @@ describe('base64 codec', () => {
     expect(decode('aGVsbG8!!').ok).toBe(false);
   });
 
+  it('rejects non-canonical padding bits', () => {
+    expect(decode('AB').ok).toBe(false);
+    expect(decode('AB==').ok).toBe(false);
+    expect(decode('TWF').ok).toBe(false);
+  });
+
+  it('accepts valid unpadded input', () => {
+    expect(decode('aGVsbG8')).toEqual({ ok: true, value: 'hello' });
+    expect(decode('TWE')).toEqual({ ok: true, value: 'Ma' });
+  });
+
   it('emits URL-safe output without +, / or = and decodes it back', () => {
     const text = '>>>??';
     expect(value(encode(text))).toBe('Pj4+Pz8=');
