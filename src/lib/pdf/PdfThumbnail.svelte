@@ -74,43 +74,17 @@
   });
 </script>
 
-<div class="thumb" bind:this={root}>
+<div
+  class="flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-[10px] bg-surface-100-900 p-2"
+  bind:this={root}
+>
   {#if url}
-    <img src={url} alt={label} draggable="false" />
+    <img class="max-h-full max-w-full object-contain shadow select-none" src={url} alt={label} draggable="false" />
   {:else if failed}
-    <span class="placeholder" role="img" aria-label={`${label}: prévia indisponível`}>
+    <span class="px-2 py-2 text-center text-xs text-surface-600-400" role="img" aria-label={`${label}: prévia indisponível`}>
       Prévia indisponível
     </span>
   {:else}
-    <span class="placeholder" aria-hidden="true">Carregando…</span>
+    <span class="px-2 py-2 text-center text-xs text-surface-600-400" aria-hidden="true">Carregando…</span>
   {/if}
 </div>
-
-<style>
-  .thumb {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    aspect-ratio: 3 / 4;
-    padding: 8px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-
-  img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
-    user-select: none;
-  }
-
-  .placeholder {
-    padding: 8px;
-    color: var(--text-3);
-    font-size: 12px;
-    text-align: center;
-  }
-</style>

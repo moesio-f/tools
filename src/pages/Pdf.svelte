@@ -27,6 +27,10 @@
   import GroupSwitcher from '../lib/ui/GroupSwitcher.svelte';
   import PresetOptions from '../lib/ui/PresetOptions.svelte';
   import StepFlow from '../lib/ui/StepFlow.svelte';
+  import { toastSuccess } from '../lib/state/toast.svelte';
+  import Copy from '@lucide/svelte/icons/copy';
+  import Eraser from '@lucide/svelte/icons/eraser';
+  import RotateCw from '@lucide/svelte/icons/rotate-cw';
 
   interface ExportSummary {
     originalSize: number;
@@ -167,6 +171,26 @@
     }
   }
 
+  function clearAll() {
+    if (loading || busy) return;
+    for (const source of sources) {
+      bytesBySource.delete(source.id);
+      client?.removeSource(source.id);
+      void closePdf(source.id);
+    }
+    sources = [];
+    pages = [];
+    selected = new Set();
+    preset = DEFAULT_EDITOR_PRESET;
+    rangeInput = '';
+    error = '';
+    result = null;
+    showFlattenConfirm = false;
+    dragIndex = null;
+    dragOver = null;
+    fileDragOver = false;
+  }
+
   function togglePageSelection(id: string) {
     selected = toggleSelection(selected, id);
   }
@@ -262,6 +286,7 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 0);
+      toastSuccess('PDF exportado!');
       result = {
         originalSize,
         exportedSize: exported.finalSize,
@@ -277,10 +302,26 @@
   }
 </script>
 
-<section class="tool">
-  <header class="page-intro">
-    <h1>PDF</h1>
-    <p>Junte, reorganize, extraia e comprima PDFs.</p>
+<section class="mx-auto flex w-full max-w-[1180px] flex-col gap-5 max-md:pb-[84px]">
+  <header class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-1.5">
+      <h1 class="text-2xl font-semibold tracking-tight">PDF</h1>
+      <p class="m-0 max-w-[70ch] text-sm text-surface-600-400">
+        Junte, reorganize, extraia e comprima PDFs.
+      </p>
+    </div>
+    {#if pages.length > 0 || error}
+      <button
+        class="btn btn-sm preset-tonal border border-surface-300-700 disabled:opacity-45"
+        type="button"
+        onclick={clearAll}
+        disabled={loading || busy}
+        title="Limpar PDFs e páginas"
+      >
+        <Eraser size={14} aria-hidden="true" />
+        Limpar
+      </button>
+    {/if}
   </header>
 
   <GroupSwitcher current="pdf" />
@@ -290,9 +331,13 @@
   />
 
   <div
-    class="dropzone card"
-    class:compact={pages.length > 0}
-    class:drag-over={fileDragOver}
+    class="card preset-filled-surface-50-950 flex items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-surface-400-600 p-7 text-center shadow-none transition-colors hover:border-primary-500 {pages.length >
+    0
+      ? 'flex-row flex-wrap px-4 py-3'
+      : 'flex-col'} {fileDragOver
+      ? 'border-primary-500 bg-primary-500/10 ring-[3px] ring-primary-500/25'
+      : ''}"
+    style="background-image: radial-gradient(color-mix(in srgb, var(--color-surface-400) 45%, transparent) 1px, transparent 1.3px); background-size: 18px 18px"
     role="region"
     aria-label="Adicionar PDFs"
     ondragover={(event) => {
@@ -302,9 +347,9 @@
     ondragleave={() => (fileDragOver = false)}
     ondrop={onDrop}
   >
-    <p><strong>Arraste PDFs aqui</strong> ou</p>
+    <p class="m-0 text-surface-600-400"><strong class="text-surface-950-50">Arraste PDFs aqui</strong> ou</p>
     <button
-      class="btn"
+      class="btn preset-tonal border border-surface-300-700"
       type="button"
       onclick={() => fileInput?.click()}
       disabled={loading || busy}
@@ -320,30 +365,32 @@
       onchange={onFileChange}
     />
     {#if loading}
-      <p role="status">Carregando PDFs…</p>
+      <p class="m-0" role="status">Carregando PDFs…</p>
     {/if}
   </div>
 
   {#if error}
-    <p class="error-box" role="alert">{error}</p>
+    <p class="m-0 rounded-[10px] border border-error-500/40 border-l-[3px] border-l-error-500 bg-error-500/10 px-3.5 py-2.5 text-[13px] leading-snug text-error-700-300" role="alert">{error}</p>
   {/if}
 
   {#if pages.length > 0}
-    <div class="workspace">
-      <div class="ws-main">
-        <div class="notice" role="note">
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_312px]">
+      <div class="flex min-w-0 flex-col gap-4">
+        <div class="rounded-[10px] border border-warning-500/45 border-l-[3px] border-l-warning-500 bg-warning-500/10 px-3.5 py-2.5 text-[13.5px] text-warning-700-300" role="note">
           Aviso: ao combinar ou reorganizar páginas, marcadores, formulários e links podem ser
           removidos.
         </div>
 
-        <div class="grid">
+        <div class="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(165px,1fr))] max-md:grid-cols-2 max-md:gap-2.5">
       {#each pages as page, index (page.id)}
         {@const bytes = bytesBySource.get(page.sourceId)}
         <article
-          class="doc-item card"
-          class:selected={selected.has(page.id)}
-          class:dragging={dragIndex === index}
-          class:dragover={dragOver === index}
+          class="card preset-filled-surface-50-950 flex cursor-grab flex-col gap-2 rounded-xl border p-2.5 transition active:cursor-grabbing {selected.has(page.id)
+            ? 'border-primary-500 bg-primary-500/10 ring-1 ring-primary-500'
+            : 'border-surface-300-700'} {dragIndex === index ? 'opacity-45 shadow-sm' : ''} {dragOver ===
+          index
+            ? 'shadow-[inset_4px_0_0_var(--color-primary-500)]'
+            : ''}"
           draggable="true"
           ondragstart={(event) => onDragStart(event, index)}
           ondragover={(event) => onDragOver(event, index)}
@@ -353,9 +400,10 @@
           ondrop={(event) => onDropCard(event, index)}
           ondragend={onDragEnd}
         >
-          <div class="doc-head">
-            <label class="doc-check">
+          <div class="flex items-center justify-between gap-1.5 text-[13px]">
+            <label class="inline-flex cursor-pointer items-center gap-1.5 font-medium">
               <input
+                class="accent-primary-500"
                 type="checkbox"
                 checked={selected.has(page.id)}
                 onchange={() => togglePageSelection(page.id)}
@@ -363,7 +411,7 @@
               />
               <span>Página {index + 1}</span>
             </label>
-            <span class="doc-source" title={sourceName(page.sourceId)}>
+            <span class="max-w-[45%] truncate text-xs text-surface-600-400" title={sourceName(page.sourceId)}>
               {sourceName(page.sourceId)}
             </span>
           </div>
@@ -377,10 +425,10 @@
               label={`Página ${index + 1} de ${sourceName(page.sourceId)}`}
             />
           {:else}
-            <div class="thumb-missing">Prévia indisponível</div>
+            <div class="flex aspect-[3/4] items-center justify-center rounded-[10px] bg-surface-100-900 text-xs text-surface-600-400">Prévia indisponível</div>
           {/if}
 
-          <div class="doc-actions">
+          <div class="flex flex-wrap gap-1 border-t border-surface-300-700 pt-2">
             <DocActionButton
               kind="before"
               disabled={index === 0}
@@ -394,27 +442,24 @@
               ariaLabel={`Mover página ${index + 1} para depois`}
             />
             <button
-              class="btn ghost sm"
+              class="btn btn-sm preset-tonal border border-surface-300-700 min-h-11 sm:min-h-8 [@media(pointer:coarse)]:min-h-11"
               type="button"
               onclick={() => rotate(page.id)}
               aria-label={`Girar página ${index + 1} 90 graus`}
+              title="Girar página 90 graus"
             >
-              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
-              </svg>
-              <span class="act-label">Girar</span>
+              <RotateCw size={14} aria-hidden="true" />
+              <span class="max-md:hidden [@media(pointer:coarse)]:hidden">Girar</span>
             </button>
             <button
-              class="btn ghost sm"
+              class="btn btn-sm preset-tonal border border-surface-300-700 min-h-11 sm:min-h-8 [@media(pointer:coarse)]:min-h-11"
               type="button"
               onclick={() => duplicate(page.id)}
               aria-label={`Duplicar página ${index + 1}`}
+              title="Duplicar página"
             >
-              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="9" width="12" height="12" rx="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              </svg>
-              <span class="act-label">Duplicar</span>
+              <Copy size={14} aria-hidden="true" />
+              <span class="max-md:hidden [@media(pointer:coarse)]:hidden">Duplicar</span>
             </button>
             <DocActionButton
               kind="remove"
@@ -427,17 +472,18 @@
         </div>
       </div>
 
-      <aside class="inspector">
-        <section class="card inspector-panel">
-          <h2 class="section-label">Seleção</h2>
-          <div class="toolbar">
-            <div class="toolbar-row">
-              <button class="btn" type="button" onclick={selectAllPages}>Selecionar todas</button>
-              <button class="btn" type="button" onclick={clearSelection}>Limpar seleção</button>
+      <aside class="flex flex-col gap-4 lg:sticky lg:top-6">
+        <section class="card preset-filled-surface-50-950 flex flex-col gap-3 rounded-xl border border-surface-300-700 p-4 shadow-sm">
+          <h2 class="text-[11px] font-semibold tracking-[0.1em] text-surface-600-400 uppercase">Seleção</h2>
+          <div class="flex flex-col items-start gap-2.5">
+            <div class="flex flex-wrap gap-2">
+              <button class="btn preset-tonal border border-surface-300-700" type="button" onclick={selectAllPages}>Selecionar todas</button>
+              <button class="btn preset-tonal border border-surface-300-700" type="button" onclick={clearSelection}>Limpar seleção</button>
             </div>
-            <label class="range">
+            <label class="flex flex-wrap items-center gap-1.5 text-sm text-surface-600-400">
               Intervalo
               <input
+                class="input min-h-10 min-w-[120px] flex-1 bg-surface-100-900 font-mono text-[13px]"
                 type="text"
                 bind:value={rangeInput}
                 placeholder="ex.: 2-4, 7"
@@ -447,16 +493,16 @@
                 }}
               />
             </label>
-            <button class="btn" type="button" onclick={applyRange}>Aplicar intervalo</button>
-            <span class="count num">{selectedCount} de {pages.length} selecionadas</span>
+            <button class="btn preset-tonal border border-surface-300-700" type="button" onclick={applyRange}>Aplicar intervalo</button>
+            <span class="text-[13px] text-surface-600-400 tabular-nums">{selectedCount} de {pages.length} selecionadas</span>
           </div>
         </section>
 
-        <section class="export card">
-          <h2>Exportar</h2>
+        <section class="card preset-filled-surface-50-950 flex flex-col gap-3.5 rounded-xl border border-surface-300-700 p-4 shadow-sm">
+          <h2 class="text-[17px] font-semibold">Exportar</h2>
           <PresetOptions name="compression" bind:value={preset} />
-      <div class="actions">
-        <button class="btn primary" type="button" onclick={requestExport} disabled={!exportEnabled}>
+      <div class="flex flex-wrap items-center gap-2.5 text-sm text-surface-600-400 max-md:fixed max-md:right-4 max-md:bottom-[calc(74px+env(safe-area-inset-bottom))] max-md:left-4 max-md:z-30 max-md:rounded-xl max-md:border max-md:border-surface-300-700 max-md:bg-surface-50-950/95 max-md:p-2.5 max-md:shadow-sm max-md:backdrop-blur">
+        <button class="btn preset-filled-surface-950-50 min-h-12 w-full px-5 max-md:min-h-[52px] max-md:flex-1" type="button" onclick={requestExport} disabled={!exportEnabled}>
           Exportar PDF
         </button>
         {#if busy}
@@ -464,23 +510,25 @@
         {/if}
       </div>
           {#if result}
-            <div class="result-panel" class:warn={result.usedFallback} role="status">
-              <div class="stats">
-                <span class="stat">
-                  <span class="stat-label">Original</span>
-                  <span class="stat-value num">{formatBytes(result.originalSize)}</span>
+            <div class="flex flex-col items-start gap-3 rounded-xl border p-4 {result.usedFallback
+              ? 'border-warning-500/45 bg-warning-500/10'
+              : 'border-success-500/40 bg-success-500/10'}" role="status">
+              <div class="flex flex-wrap gap-x-7 gap-y-3">
+                <span class="flex flex-col gap-px">
+                  <span class="text-[11px] font-semibold tracking-[0.08em] text-surface-600-400 uppercase">Original</span>
+                  <span class="text-[19px] font-semibold tracking-tight tabular-nums">{formatBytes(result.originalSize)}</span>
                 </span>
-                <span class="stat">
-                  <span class="stat-label">Exportado</span>
-                  <span class="stat-value num">{formatBytes(result.exportedSize)}</span>
+                <span class="flex flex-col gap-px">
+                  <span class="text-[11px] font-semibold tracking-[0.08em] text-surface-600-400 uppercase">Exportado</span>
+                  <span class="text-[19px] font-semibold tracking-tight tabular-nums">{formatBytes(result.exportedSize)}</span>
                 </span>
-                <span class="stat">
-                  <span class="stat-label">Compressão</span>
-                  <span class="stat-value">{COMPRESSION_PRESETS[result.preset].label}</span>
+                <span class="flex flex-col gap-px">
+                  <span class="text-[11px] font-semibold tracking-[0.08em] text-surface-600-400 uppercase">Compressão</span>
+                  <span class="text-[19px] font-semibold tracking-tight">{COMPRESSION_PRESETS[result.preset].label}</span>
                 </span>
               </div>
               {#if result.usedFallback}
-                <p class="hint">
+                <p class="m-0 text-[13px] text-surface-600-400">
                   O resultado comprimido não ficou menor; mantivemos o arquivo sem compressão.
                 </p>
               {/if}
@@ -501,191 +549,3 @@
     />
   {/if}
 </section>
-
-<style>
-  .notice {
-    padding: 10px 14px;
-    border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border));
-    border-left: 3px solid var(--warning);
-    border-radius: var(--radius-sm);
-    background: var(--warning-soft);
-    color: var(--warning);
-    font-size: 13.5px;
-  }
-
-  .workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 312px;
-    gap: 20px;
-    align-items: start;
-  }
-
-  .ws-main {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-  }
-
-  .inspector {
-    position: sticky;
-    top: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .inspector-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-  }
-
-  .toolbar {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .toolbar-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .range {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    font-size: 14px;
-    color: var(--text-2);
-  }
-
-  .range input {
-    flex: 1;
-    min-width: 120px;
-    min-height: 40px;
-    padding: 6px 10px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    font-family: var(--font-mono);
-    font-size: 13px;
-  }
-
-  .range input:focus {
-    border-color: var(--accent);
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-    background: var(--surface);
-  }
-
-  .count {
-    font-size: 13px;
-    color: var(--text-2);
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-    gap: 14px;
-  }
-
-  .doc-item {
-    cursor: grab;
-  }
-
-  .doc-item:active {
-    cursor: grabbing;
-  }
-
-  .doc-item.dragging {
-    opacity: 0.45;
-    box-shadow: var(--shadow-md);
-  }
-
-  .doc-item.dragover {
-    border-color: var(--accent);
-    box-shadow: inset 4px 0 0 var(--accent), var(--shadow-sm);
-  }
-
-  .thumb-missing {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    aspect-ratio: 3 / 4;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    color: var(--text-3);
-    font-size: 12px;
-  }
-
-  .export {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 16px;
-  }
-
-  .export h2 {
-    font-size: 17px;
-  }
-
-  .actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    font-size: 14px;
-    color: var(--text-2);
-  }
-
-  .actions .btn {
-    width: 100%;
-    min-height: 48px;
-    padding-inline: 22px;
-  }
-
-  @media (max-width: 1023px) {
-    .workspace {
-      grid-template-columns: 1fr;
-    }
-
-    .inspector {
-      position: static;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .tool {
-      padding-bottom: 84px;
-    }
-
-    .export .actions {
-      position: fixed;
-      right: 16px;
-      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
-      left: 16px;
-      z-index: var(--z-bar);
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: color-mix(in srgb, var(--surface) 94%, transparent);
-      backdrop-filter: blur(12px);
-      box-shadow: var(--shadow-md);
-    }
-
-    .export .actions .btn {
-      flex: 1;
-      min-height: 52px;
-    }
-  }
-</style>
