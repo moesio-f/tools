@@ -50,6 +50,10 @@
   let sending = $state(false);
   let urlError = $state('');
   let failure = $state(false);
+  let failureDetail = $state('');
+  let companionPermission = $state('');
+  let companionCheck = $state<'' | 'ok' | 'fail'>('');
+  let checkingCompanion = $state(false);
   let cancelled = $state(false);
   let result = $state<ResponseView | null>(null);
   let responseTab = $state<'body' | 'headers'>('body');
@@ -139,6 +143,9 @@
     proxyError = '';
     urlError = '';
     failure = false;
+    failureDetail = '';
+    companionPermission = '';
+    companionCheck = '';
     cancelled = false;
     responseTab = 'body';
     jsonMode = 'pretty';
@@ -146,11 +153,37 @@
     copyError = '';
   }
 
+  async function checkCompanion() {
+    checkingCompanion = true;
+    companionCheck = '';
+    try {
+      const origin = new URL(proxyTemplate.replaceAll('{url}', '')).origin;
+      const response = await fetch(`${origin}/health`, { credentials: 'omit' });
+      companionCheck = response.ok ? 'ok' : 'fail';
+    } catch {
+      companionCheck = 'fail';
+    } finally {
+      checkingCompanion = false;
+    }
+  }
+
+  async function checkCompanionPermission() {
+    try {
+      const status = await navigator.permissions.query({ name: 'loopback-network' as PermissionName });
+      companionPermission = status.state;
+    } catch {
+      companionPermission = '';
+    }
+  }
+
   async function send() {
     if (sending) return;
     urlError = '';
     proxyError = '';
     failure = false;
+    failureDetail = '';
+    companionPermission = '';
+    companionCheck = '';
     cancelled = false;
     const normalized = normalizeUrl(url);
     if (!normalized.ok) {
@@ -215,6 +248,8 @@
         cancelled = true;
       } else {
         failure = true;
+        failureDetail = error instanceof Error ? error.message : String(error);
+        if (viaProxy) void checkCompanionPermission();
       }
     } finally {
       sending = false;
@@ -452,6 +487,26 @@
           repositório) ou, a partir de uma cópia dele, com npm run companion. Nada disto é
           salvo: recarregar a página apaga o endpoint.
         </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            class="btn preset-tonal-surface text-xs"
+            type="button"
+            onclick={() => void checkCompanion()}
+            disabled={checkingCompanion || sending}
+          >
+            Testar companion
+          </button>
+          {#if checkingCompanion}
+            <span class="text-xs text-surface-600-400" role="status">Testando…</span>
+          {:else if companionCheck === 'ok'}
+            <span class="text-xs text-success-700-300" role="status">Companion alcançável.</span>
+          {:else if companionCheck === 'fail'}
+            <span class="text-xs text-error-600-400" role="status">
+              Companion não alcançado: pode estar parado ou o navegador pode ter bloqueado o
+              acesso à rede local.
+            </span>
+          {/if}
+        </div>
       {/if}
     </div>
 
@@ -471,6 +526,19 @@
       role="alert"
     >
       <p class="m-0"><strong>Não foi possível ler a resposta.</strong></p>
+      {#if failureDetail}
+        <p class="m-0"><strong>Erro:</strong> {failureDetail}</p>
+      {/if}
+      {#if companionPermission === 'denied'}
+        <p class="m-0">
+          A permissão de rede local/loopback para este site está negada no navegador. Reative-a
+          nas configurações do site (Rede local / Local network) e tente novamente.
+        </p>
+      {:else if companionPermission === 'prompt'}
+        <p class="m-0">
+          O navegador ainda pede permissão para acessar a rede local; permita quando solicitado.
+        </p>
+      {/if}
       <p class="m-0">
         O navegador não entregou a resposta. Motivos possíveis: o servidor não permite leitura
         cross-origin (CORS), o endereço http:// foi bloqueado em página https:// (conteúdo misto)
@@ -480,6 +548,13 @@
         Atenção: a requisição pode ter chegado ao servidor mesmo sem resposta legível. Confira o
         endereço e tente um serviço que libere CORS, como uma API pública de testes.
       </p>
+      {#if proxyOn}
+        <p class="m-0">
+          Se o companion estiver ativo, use "Testar companion" acima: se ele não for alcançado, o
+          navegador bloqueou o acesso antes de chegar ao companion (permissão de rede local ou
+          Origin).
+        </p>
+      {/if}
     </div>
   {:else if cancelled && !result}
     <p class="m-0 text-xs text-surface-600-400" role="status">Requisição cancelada.</p>
