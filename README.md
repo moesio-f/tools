@@ -1,37 +1,54 @@
 # Ferramentas
 
-Utilidades que rodam 100% no navegador. Sem cadastro, sem cookies, sem analytics: seus textos e arquivos nunca saem do dispositivo.
+Utilidades que rodam no navegador. Sem cadastro, cookies ou analytics: seus textos e arquivos ficam no seu dispositivo.
 
 **Acesse:** https://moesio-f.github.io/tools/
 
-| Desktop | Celular |
-| --- | --- |
-| ![Tela inicial no desktop](docs/screenshots/home-desktop.jpg) | ![Tela inicial no celular](docs/screenshots/home-mobile.jpg) |
-
-![Gerador de QR code](docs/screenshots/qr-desktop.jpg)
-
 ## Ferramentas
 
-**Documentos**
+| Área | Ferramentas |
+| --- | --- |
+| Documentos | Editor de PDF, Comprimir PDF, Imagens para PDF |
+| Texto | QR code, Base64 |
+| Rede | Requisição HTTP |
+| Desenvolvimento | Cron |
 
-- **Editor de PDF**: juntar, organizar, girar, duplicar, extrair páginas e exportar com compressão.
-- **Comprimir PDF**: reduzir o tamanho com presets sem perda, equilibrado ou menor tamanho.
-- **Imagens para PDF**: fotos da câmera ou de arquivos em um PDF A4, com reordenação pelo toque.
+## Como funciona
 
-**Texto**
+```mermaid
+flowchart LR
+  N[Navegador] --> F[Ferramentas locais]
+  F --> D[PDF, QR, Base64, Cron]
+  F -->|opcional| C[Companion local]
+  C --> A[API de destino]
+```
 
-- **QR code**: gerar QR para texto ou URL, com ícone no centro, e baixar em PNG.
-- **Base64**: codificar e decodificar texto, com opção URL-safe.
+A maioria das ferramentas roda 100% no navegador. A Requisição HTTP acessa o destino direto; quando o CORS bloqueia, o companion local opcional encaminha o pedido pelo seu computador.
 
-**Rede**
+```mermaid
+sequenceDiagram
+  participant P as Página
+  participant C as Companion local
+  participant A as API de destino
+  P->>C: pedido HTTP
+  C->>A: encaminha
+  A-->>C: resposta
+  C-->>P: resposta com CORS liberado
+```
 
-- **Requisição HTTP**: enviar pedidos HTTP direto do navegador e ler a resposta (JSON, HTML, imagem ou texto), sem armazenamento, com companion local opcional para casos de CORS.
+## Companion local
 
-**Desenvolvimento**
+Para usar:
 
-- **Cron**: descrever expressões cron em português e ver os próximos disparos, com link compartilhável.
+```sh
+npx -y --allow-git=all github:moesio-f/tools
+```
 
-O companion local é um programa pequeno que roda no seu computador e encaminha os pedidos, contornando o bloqueio de leitura do navegador (CORS) sem passar por terceiros. Para usá-lo, rode `npx -y --allow-git=all github:moesio-f/tools` (requer apenas Node; nada é instalado globalmente e nenhum repositório precisa ser clonado), mantenha o terminal aberto enquanto usa a ferramenta com a opção ativada na página, e feche com Ctrl+C para encerrar. Alternativa a partir de uma cópia deste repositório: `npm run companion`, sem instalar dependências. O programa só aceita pedidos da página publicada desta ferramenta e de ambientes locais de desenvolvimento.
+Mantenha o terminal aberto enquanto usa a opção "Usar programa local (companion)" na página; `Ctrl+C` encerra.
+
+Opções: `--port`, `--debug` e `--log-full`; veja `--help`. A partir do código-fonte: `npm run companion`, sem instalar dependências.
+
+O companion só aceita pedidos de `https://moesio-f.github.io` e de origens locais de desenvolvimento.
 
 ## Desenvolvimento
 
@@ -49,4 +66,4 @@ Push na `main` publica no GitHub Pages via `.github/workflows/deploy.yml`. Espec
 
 ## Licença
 
-MIT. Veja o arquivo [LICENSE](LICENSE).
+MIT. Veja [LICENSE](LICENSE).

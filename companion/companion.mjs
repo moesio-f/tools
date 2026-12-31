@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Local companion for the HTTP requester tool.
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 export const DEFAULT_PORT = 8787;
 
@@ -11,17 +12,25 @@ const STRIP_REQUEST = new Set(['host', 'connection', 'content-length', 'origin']
 const STRIP_RESPONSE = new Set(['content-length', 'content-encoding', 'transfer-encoding', 'connection']);
 const SENSITIVE_REQUEST_HEADERS = new Set(['authorization', 'cookie', 'x-api-key', 'proxy-authorization']);
 const BODY_EXCERPT_BYTES = 512;
-const ANSI = { reset: '\x1b[0m', dim: '\x1b[2m', red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', cyan: '\x1b[36m' };
+const ANSI = {
+  reset: '\x1b[0m',
+  bold: '\x1b[1m',
+  dim: '\x1b[2m',
+  red: '\x1b[31m',
+  green: '\x1b[32m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+};
 
 function paint(text, code, useColor) {
   return useColor ? `${code}${text}${ANSI.reset}` : text;
 }
 
 function statusPaint(status, useColor) {
-  if (status >= 500) return paint(String(status), ANSI.red, useColor);
-  if (status >= 400) return paint(String(status), ANSI.yellow, useColor);
-  if (status >= 300) return paint(String(status), ANSI.cyan, useColor);
-  if (status >= 200) return paint(String(status), ANSI.green, useColor);
+  if (status >= 500) return paint(String(status), `${ANSI.bold}${ANSI.red}`, useColor);
+  if (status >= 400) return paint(String(status), `${ANSI.bold}${ANSI.yellow}`, useColor);
+  if (status >= 300) return paint(String(status), `${ANSI.bold}${ANSI.cyan}`, useColor);
+  if (status >= 200) return paint(String(status), `${ANSI.bold}${ANSI.green}`, useColor);
   return paint(String(status), ANSI.dim, useColor);
 }
 
@@ -73,12 +82,17 @@ function sendJson(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-export function createCompanion(fetchImpl = fetch, logImpl = (line) => process.stdout.write(`${line}\n`)) {
-  const useColor = Boolean(process.stdout.isTTY);
+export function createCompanion(
+  fetchImpl = fetch,
+  logImpl = (line) => process.stdout.write(`${line}\n`),
+  config = {},
+) {
+  const useColor = config.color ?? Boolean(process.stdout.isTTY);
+  let emittedDetails = false;
   return createServer(async (req, res) => {
     const started = Date.now();
-    const full = process.env.COMPANION_LOG_FULL === '1';
-    const verbose = process.env.COMPANION_DEBUG === '1';
+    const full = config.logFull ?? process.env.COMPANION_LOG_FULL === '1';
+    const verbose = config.debug ?? process.env.COMPANION_DEBUG === '1';
     const origin = req.headers.origin;
     // Browsers always send Origin on fetch; allow its absence for local CLI use.
     const originAllowed = !origin || isAllowedOrigin(origin);
@@ -101,23 +115,53 @@ export function createCompanion(fetchImpl = fetch, logImpl = (line) => process.s
     const target = pathname === '/health' ? null : parseTarget(requestUrl);
     const label = pathname === '/health' ? '/health' : (target?.href ?? requestUrl);
     let logged = false;
+    let reqHeadersForLog = null;
+    let resHeadersForLog = null;
+    let bodyExcerptForLog = null;
+    const emitHeaders = (name, headers) => {
+      logImpl(paint(`  ${name}`, `${ANSI.bold}${ANSI.cyan}`, useColor));
+      const entries = Object.entries(headers);
+      const width = Math.min(Math.max(...entries.map(([key]) => key.length + 1)), 28);
+      for (const [key, value] of entries) {
+        const label = `${key}:`.padEnd(width);
+        logImpl(`${paint(`    ${label}`, ANSI.cyan, useColor)} ${value}`);
+      }
+    };
     const finish = (status, note = '') => {
       if (logged) return;
       logged = true;
+      const hasDetails =
+        (verbose || full) && reqHeadersForLog
+          ? true
+          : verbose && (resHeadersForLog !== null || bodyExcerptForLog !== null);
+      if (hasDetails && emittedDetails) logImpl('');
+      if (hasDetails) emittedDetails = true;
       const time = new Date(started).toTimeString().slice(0, 8);
       const statusText =
-        typeof status === 'number' ? statusPaint(status, useColor) : paint(status, ANSI.yellow, useColor);
+        typeof status === 'number'
+          ? statusPaint(status, useColor)
+          : paint(status, `${ANSI.bold}${ANSI.yellow}`, useColor);
       const parts = [
         paint(time, ANSI.dim, useColor),
-        paint(req.method ?? 'GET', ANSI.cyan, useColor),
+        paint(req.method ?? 'GET', `${ANSI.bold}${ANSI.cyan}`, useColor),
         label,
         paint(`origin=${origin ?? '-'}`, ANSI.dim, useColor),
-        '→',
+        paint('→', ANSI.dim, useColor),
         statusText,
-        paint(`${Date.now() - started}ms`, ANSI.dim, useColor),
       ];
       if (note) parts.push(note);
+      parts.push(paint(`${Date.now() - started}ms`, ANSI.dim, useColor));
       logImpl(parts.join(' '));
+      if (verbose || full) {
+        if (reqHeadersForLog) emitHeaders('req.headers', reqHeadersForLog);
+      }
+      if (verbose) {
+        if (resHeadersForLog) emitHeaders('res.headers', resHeadersForLog);
+        if (bodyExcerptForLog !== null) {
+          logImpl(paint('  body', `${ANSI.bold}${ANSI.cyan}`, useColor));
+          for (const line of bodyExcerptForLog.split(/\r?\n/)) logImpl(`    ${line}`);
+        }
+      }
     };
 
     if (req.method === 'OPTIONS') {
@@ -177,9 +221,7 @@ export function createCompanion(fetchImpl = fetch, logImpl = (line) => process.s
           headers[name] = Array.isArray(value) ? value.join(', ') : value;
         }
       }
-      if (verbose || full) {
-        logImpl(paint(`  req headers: ${JSON.stringify(redactHeaders(req.headers, full))}`, ANSI.dim, useColor));
-      }
+      if (verbose || full) reqHeadersForLog = redactHeaders(req.headers, full);
       const init = { method: req.method, headers, signal: controller.signal };
       if (body.length > 0 && req.method !== 'GET' && req.method !== 'HEAD') init.body = body;
 
@@ -191,11 +233,11 @@ export function createCompanion(fetchImpl = fetch, logImpl = (line) => process.s
       const responseHeaders = {};
       for (const [name, value] of upstream.headers.entries()) {
         responseHeaders[name] = value;
-        if (!STRIP_RESPONSE.has(name.toLowerCase())) res.setHeader(name, value);
+        const lower = name.toLowerCase();
+        // Upstream CORS headers (e.g. a wildcard or a different origin) would override ours.
+        if (!STRIP_RESPONSE.has(lower) && !lower.startsWith('access-control-')) res.setHeader(name, value);
       }
-      if (verbose) {
-        logImpl(paint(`  res headers: ${JSON.stringify(responseHeaders)}`, ANSI.dim, useColor));
-      }
+      if (verbose) resHeadersForLog = responseHeaders;
       res.writeHead(upstream.status);
       let bytes = 0;
       const excerpt = [];
@@ -214,9 +256,7 @@ export function createCompanion(fetchImpl = fetch, logImpl = (line) => process.s
         }
       }
       res.end();
-      if (verbose && excerptBytes > 0) {
-        logImpl(paint(`  body: ${Buffer.concat(excerpt).toString('utf8')}`, ANSI.dim, useColor));
-      }
+      if (verbose && excerptBytes > 0) bodyExcerptForLog = Buffer.concat(excerpt).toString('utf8');
       finish(upstream.status, `${upstream.headers.get('content-type') ?? '-'} ${formatSize(bytes)}`);
     } catch (error) {
       if (disconnected) return;
@@ -233,6 +273,47 @@ export function createCompanion(fetchImpl = fetch, logImpl = (line) => process.s
   });
 }
 
+const HELP = `Uso: tools-companion [opções]
+
+Encaminha pedidos HTTP do navegador para contornar bloqueios de CORS.
+
+Opções:
+  -p, --port <porta>  Porta local (padrão: 8787; env PORT)
+      --debug         Mostra headers e trecho do corpo (env COMPANION_DEBUG=1)
+      --log-full      Não censura headers sensíveis (env COMPANION_LOG_FULL=1)
+  -v, --version       Mostra a versão
+  -h, --help          Mostra esta ajuda
+
+Exemplo:
+  npx -y --allow-git=all github:moesio-f/tools --port 9000 --debug`;
+
+export function parseCliArgs(argv = process.argv.slice(2), env = process.env) {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      port: { type: 'string', short: 'p' },
+      debug: { type: 'boolean' },
+      'log-full': { type: 'boolean' },
+      version: { type: 'boolean', short: 'v' },
+      help: { type: 'boolean', short: 'h' },
+    },
+    strict: true,
+    allowPositionals: false,
+  });
+  const rawPort = values.port ?? (env.PORT || String(DEFAULT_PORT));
+  const port = Number(rawPort);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`Porta inválida: ${rawPort}`);
+  }
+  return {
+    port,
+    debug: Boolean(values.debug) || env.COMPANION_DEBUG === '1',
+    logFull: Boolean(values['log-full']) || env.COMPANION_LOG_FULL === '1',
+    help: Boolean(values.help),
+    version: Boolean(values.version),
+  };
+}
+
 function isMainModule() {
   if (!process.argv[1]) return false;
   try {
@@ -243,15 +324,40 @@ function isMainModule() {
   }
 }
 
-if (isMainModule()) {
-  const port = Number(process.env.PORT ?? DEFAULT_PORT);
-  createCompanion().listen(port, '127.0.0.1', () => {
+function runCli() {
+  let options;
+  try {
+    options = parseCliArgs();
+  } catch (error) {
+    console.error(`Erro: ${error.message}`);
+    console.error('Use --help para ver as opções.');
+    process.exitCode = 1;
+    return;
+  }
+  if (options.help) {
+    console.log(HELP);
+    return;
+  }
+  if (options.version) {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    console.log(pkg.version);
+    return;
+  }
+  const server = createCompanion(fetch, undefined, { debug: options.debug, logFull: options.logFull });
+  server.on('error', (error) => {
+    console.error(`Erro: ${error.message}`);
+    process.exitCode = 1;
+  });
+  server.listen(options.port, '127.0.0.1', () => {
+    const port = server.address().port;
     console.log(`Companion local em http://127.0.0.1:${port}. Ctrl+C para encerrar.`);
     console.log(
       'Se a página mostrar falha e nenhuma requisição aparecer aqui, o navegador bloqueou o pedido antes de chegar ao companion (permissão de rede local, CORS ou Origin).',
     );
     console.log(
-      'Opções: COMPANION_DEBUG=1 mostra headers e trecho do corpo; COMPANION_LOG_FULL=1 desativa a censura de dados sensíveis.',
+      'Log: uma linha por pedido. --debug (COMPANION_DEBUG=1) mostra headers e corpo; --log-full (COMPANION_LOG_FULL=1) desativa a censura de dados sensíveis.',
     );
   });
 }
+
+if (isMainModule()) runCli();

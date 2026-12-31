@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createCompanion, isAllowedOrigin, parseTarget } from './companion.mjs';
+import { createCompanion, DEFAULT_PORT, isAllowedOrigin, parseCliArgs, parseTarget } from './companion.mjs';
 
 const PRODUCTION_ORIGIN = 'https://moesio-f.github.io';
 let server;
 
-async function start(fetchImpl) {
+async function start(fetchImpl, config = {}) {
   const logs = [];
-  server = createCompanion(fetchImpl, (line) => logs.push(line));
+  server = createCompanion(fetchImpl, (line) => logs.push(line), config);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   return { base: `http://127.0.0.1:${server.address().port}`, logs };
 }
@@ -31,6 +31,37 @@ describe('isAllowedOrigin', () => {
     expect(isAllowedOrigin('https://evil.example')).toBe(false);
     expect(isAllowedOrigin('null')).toBe(false);
     expect(isAllowedOrigin(undefined)).toBe(false);
+  });
+});
+
+describe('parseCliArgs', () => {
+  it('defaults port and flags', () => {
+    expect(parseCliArgs([], {})).toEqual({
+      port: DEFAULT_PORT,
+      debug: false,
+      logFull: false,
+      help: false,
+      version: false,
+    });
+  });
+
+  it('reads flags and falls back to env', () => {
+    expect(parseCliArgs(['-p', '9000', '--debug', '--log-full'], {})).toMatchObject({
+      port: 9000,
+      debug: true,
+      logFull: true,
+    });
+    expect(parseCliArgs([], { PORT: '9001', COMPANION_DEBUG: '1', COMPANION_LOG_FULL: '1' })).toMatchObject({
+      port: 9001,
+      debug: true,
+      logFull: true,
+    });
+  });
+
+  it('rejects invalid ports and unknown options', () => {
+    expect(() => parseCliArgs(['--port', 'abc'], {})).toThrow('Porta inválida');
+    expect(() => parseCliArgs(['--port', '70000'], {})).toThrow('Porta inválida');
+    expect(() => parseCliArgs(['--nope'], {})).toThrow();
   });
 });
 
@@ -107,6 +138,24 @@ describe('companion handler', () => {
     expect(logs[0]).not.toContain('\x1b[');
   });
 
+  it('keeps the companion CORS headers when the upstream sends its own', async () => {
+    const { base } = await start(
+      async () =>
+        new Response('ok', {
+          headers: {
+            'access-control-allow-origin': 'https://other.example',
+            'access-control-expose-headers': 'x-upstream',
+          },
+        }),
+    );
+    const response = await fetch(`${base}/?url=${encodeURIComponent('https://api.example.com/')}`, {
+      headers: { Origin: PRODUCTION_ORIGIN },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('access-control-allow-origin')).toBe(PRODUCTION_ORIGIN);
+    expect(response.headers.get('access-control-expose-headers')).toBe('*');
+  });
+
   it('rejects a missing target with 400 and logs it', async () => {
     const { base, logs } = await start(async () => new Response('unused'));
     const response = await fetch(`${base}/`, { headers: { Origin: PRODUCTION_ORIGIN } });
@@ -141,7 +190,7 @@ describe('companion handler', () => {
     expect(logs.join('\n')).toContain('secret-token');
   });
 
-  it('verbose logging adds headers and a body excerpt', async () => {
+  it('verbose logging adds readable headers and a body excerpt', async () => {
     process.env.COMPANION_DEBUG = '1';
     const { base, logs } = await start(async () =>
       new Response('hello verbose body', {
@@ -153,11 +202,29 @@ describe('companion handler', () => {
       headers: { Origin: PRODUCTION_ORIGIN, 'X-Custom': 'value' },
     });
     const output = logs.join('\n');
-    expect(output).toContain('req headers:');
-    expect(output).toContain('"x-custom":"value"');
-    expect(output).toContain('res headers:');
-    expect(output).toContain('"x-trace":"abc"');
-    expect(output).toContain('hello verbose body');
+    expect(logs[0]).toMatch(/GET https:\/\/api\.example\.com\/ origin=/);
+    expect(output).toContain('req.headers\n');
+    expect(output).toMatch(/    x-custom:\s+value/);
+    expect(output).toContain('res.headers\n');
+    expect(output).toMatch(/    x-trace:\s+abc/);
+    expect(output).toContain('  body\n    hello verbose body');
+    expect(output).not.toContain('req headers: {');
+    expect(output).not.toContain('\x1b[');
+  });
+
+  it('colorizes summary and verbose blocks when color is enabled', async () => {
+    const { base, logs } = await start(
+      async () => new Response('ok', { headers: { 'content-type': 'text/plain' } }),
+      { color: true, debug: true },
+    );
+    await fetch(`${base}/?url=${encodeURIComponent('https://api.example.com/')}`, {
+      headers: { Origin: PRODUCTION_ORIGIN },
+    });
+    const output = logs.join('\n');
+    expect(output).toContain('\x1b[1m\x1b[36mGET\x1b[0m');
+    expect(output).toContain('\x1b[1m\x1b[32m200\x1b[0m');
+    expect(output).toContain('\x1b[1m\x1b[36m  req.headers\x1b[0m');
+    expect(output).toContain('\x1b[1m\x1b[36m  body\x1b[0m');
   });
 
   it('logs client disconnect when the client gives up', async () => {

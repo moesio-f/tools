@@ -7,7 +7,7 @@ Defines the diagnostic behavior of the optional local companion program the HTTP
 ## Requirements
 
 ### Requirement: Stylized request log
-The companion SHALL write one stylized, colored line to stdout for every HTTP request it receives, including CORS preflights, rejected origins, and invalid target URLs. Each line SHALL include the local time, the HTTP method, the target URL (decoded), the `Origin` header when present, the resulting status, and the duration. Successful and failed forwarded requests SHALL also include the upstream response summary: status, content-type, and body size. When stdout is not a terminal, the companion SHALL emit plain text without color codes.
+The companion SHALL write one stylized line to stdout for every HTTP request it receives, including CORS preflights, rejected origins, and invalid target URLs. Each line SHALL include the local time, the HTTP method, the target URL (decoded), the `Origin` header when present, the resulting status, and the duration. Successful and failed forwarded requests SHALL also include the upstream response summary: status, content-type, and body size. When color output is enabled, the method SHALL be bold cyan, the status SHALL be bold and colored by class (2xx green, 3xx cyan, 4xx yellow, 5xx red, non-numeric yellow), and the timestamp, origin, arrow, and duration SHALL be dimmed. When stdout is not a terminal, the companion SHALL emit plain text without ANSI escape codes.
 
 #### Scenario: Successful forward is logged
 - **WHEN** the companion forwards a GET request to a reachable target
@@ -24,6 +24,10 @@ The companion SHALL write one stylized, colored line to stdout for every HTTP re
 #### Scenario: Plain output when not a TTY
 - **WHEN** stdout is not a terminal
 - **THEN** log lines contain no ANSI escape codes
+
+#### Scenario: Summary line color roles
+- **WHEN** a forwarded request completes with status 200 and color output is enabled
+- **THEN** the method is bold cyan, the status is bold green, and the timestamp, origin, arrow, and duration are dimmed
 
 ### Requirement: Upstream failure and disconnect reporting
 When forwarding to the upstream target fails, the companion SHALL log the underlying error cause on the request's log line, in addition to returning the 502 response. When the client disconnects before the upstream response has been fully sent, the companion SHALL log that the client disconnected and how long it waited.
@@ -48,11 +52,18 @@ By default the companion SHALL replace the values of sensitive request headers (
 - **THEN** the log output contains the header value
 
 ### Requirement: Verbose logging option
-The companion SHALL accept an opt-in verbose option that adds request headers, response headers, and a body excerpt to the log output. Without the option, the log SHALL remain one line per request.
+The companion SHALL accept an opt-in verbose option that adds request headers, response headers, and a body excerpt to the log output. Without the option, the log SHALL remain one line per request. When verbose output is enabled, details SHALL be printed below the request summary line as indented sections (`req.headers`, `res.headers`, `body`) with one header per line, not as JSON blobs. Section labels SHALL be bold cyan when color output is enabled, header names SHALL be cyan with values aligned in a column, body excerpt lines SHALL be plain un-dimmed text, and consecutive verbose request blocks SHALL be separated by a blank line.
 
 #### Scenario: Verbose adds headers and body excerpt
 - **WHEN** the verbose option is enabled and a request completes
-- **THEN** the log output includes the request headers, the upstream response headers, and an excerpt of the response body
+- **THEN** the log shows the request summary line followed by indented request headers, upstream response headers, and an excerpt of the response body
+
+#### Scenario: Verbose sections are styled
+- **WHEN** verbose output is enabled with color output
+- **THEN** section labels are bold cyan, header names are cyan with aligned values, and body lines are not dimmed
+
+### Requirement: CLI interface
+The companion SHALL accept command-line flags: `--port <port>` (reading `PORT` as fallback), `--debug` (fallback `COMPANION_DEBUG=1`), `--log-full` (fallback `COMPANION_LOG_FULL=1`), `--version`, and `--help`. Unknown options or invalid ports SHALL exit with a non-zero status and an error message.
 
 ### Requirement: Startup guidance
 On startup the companion SHALL print a hint that if the page reports a failure while no request appears in the log, the browser blocked the request before it reached the companion (local network permission or origin restrictions), and SHALL print the options that control logging.
