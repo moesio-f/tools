@@ -3,7 +3,10 @@
   import { describe as describeCron, describeFields } from '../lib/cron/describe';
   import { nextRuns } from '../lib/cron/next';
   import { FIELDS, parseExpression } from '../lib/cron/parse';
+  import { toastSuccess } from '../lib/state/toast.svelte';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 
+  const DEFAULT_EXPR = '0 9 * * 1-5';
   const EXAMPLES = ['*/15 * * * *', '0 9 * * 1-5', '@daily', '0 0 29 2 *'] as const;
 
   const runFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -15,14 +18,13 @@
   });
 
   function initialExpr(): string {
-    if (typeof window === 'undefined') return '0 9 * * 1-5';
+    if (typeof window === 'undefined') return DEFAULT_EXPR;
     const query = location.hash.split('?')[1] ?? '';
-    return new URLSearchParams(query).get('expr') ?? '0 9 * * 1-5';
+    return new URLSearchParams(query).get('expr') ?? DEFAULT_EXPR;
   }
 
   let expr = $state(initialExpr());
-  let copyStatus = $state('');
-  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  let copyError = $state('');
 
   const parsed = $derived(parseExpression(expr));
   const description = $derived(
@@ -39,41 +41,72 @@
   async function copyExpr() {
     if (!expr) return;
     const ok = await copy(expr);
-    copyStatus = ok ? 'Copiado!' : 'Não foi possível copiar';
-    if (copyTimer) clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => (copyStatus = ''), 2000);
+    if (ok) {
+      copyError = '';
+      toastSuccess('Copiado!');
+    } else {
+      copyError = 'Não foi possível copiar';
+    }
+  }
+
+  function resetExpression() {
+    expr = DEFAULT_EXPR;
+    copyError = '';
   }
 </script>
 
-<section class="tool cron-tool">
-  <header class="page-intro">
-    <h1>Cron</h1>
-    <p>O que a expressão significa e quando ela dispara.</p>
+<section class="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 text-center">
+  <header class="flex flex-col items-center gap-1.5">
+    <h1 class="text-2xl font-semibold tracking-tight">Cron</h1>
+    <p class="m-0 max-w-[70ch] text-sm text-surface-600-400">
+      O que a expressão significa e quando ela dispara.
+    </p>
   </header>
 
-  <div class="expr-block">
+  <div class="flex w-full flex-col items-stretch gap-1">
     <input
-      class="expr-input"
+      class="input h-auto w-full rounded-xl px-4 py-5 text-center font-mono text-[clamp(20px,4.5vw,28px)] tracking-[0.06em] shadow-sm {!parsed.ok
+        ? 'border-error-500!'
+        : ''}"
       type="text"
       bind:value={expr}
       spellcheck="false"
       autocomplete="off"
       aria-label="Expressão cron"
-      aria-invalid={!parsed.ok ? 'true' : undefined}
+      aria-invalid={!parsed.ok || copyError ? 'true' : undefined}
       placeholder="* * * * *"
     />
-    <div class="expr-actions">
-      <button class="btn ghost sm" type="button" onclick={copyExpr} aria-live="polite">
-        {copyStatus || 'Copiar expressão'}
-      </button>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      {#if copyError}
+        <span class="text-xs text-error-600-400" role="alert">{copyError}</span>
+      {:else}
+        <span></span>
+      {/if}
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button
+          class="btn btn-sm preset-tonal border border-surface-300-700 disabled:opacity-45"
+          type="button"
+          onclick={resetExpression}
+          disabled={expr === DEFAULT_EXPR && !copyError}
+          title="Restaurar a expressão padrão"
+        >
+          <RotateCcw size={14} aria-hidden="true" />
+          Restaurar padrão
+        </button>
+        <button class="btn btn-sm preset-tonal border border-surface-300-700" type="button" onclick={copyExpr}>
+          Copiar expressão
+        </button>
+      </div>
     </div>
     {#if tokens.length === 5}
-      <div class="segments" aria-hidden="true">
+      <div class="mt-2.5 flex flex-wrap justify-center gap-x-6 gap-y-2" aria-hidden="true">
         {#each tokens as token, i (i)}
           {@const def = FIELDS[i]}
-          <span class="segment">
-            <span class="token">{token}</span>
-            <span class="seg-label">{def?.label} ({def?.id === 'dow' ? '0-7' : `${def?.min}-${def?.max}`})</span>
+          <span class="flex flex-col items-center gap-0.5">
+            <span class="font-mono text-[17px]">{token}</span>
+            <span class="text-[11px] text-surface-600-400">
+              {def?.label} ({def?.id === 'dow' ? '0-7' : `${def?.min}-${def?.max}`})
+            </span>
           </span>
         {/each}
       </div>
@@ -81,196 +114,56 @@
   </div>
 
   {#if !parsed.ok}
-    <p class="error-box" role="alert">{parsed.error}</p>
+    <p
+      class="m-0 w-full rounded-lg border border-error-500/40 border-l-[3px] border-l-error-500 bg-error-500/10 px-3.5 py-2.5 text-left text-[13px] leading-snug text-error-700-300"
+      role="alert"
+    >
+      {parsed.error}
+    </p>
   {:else}
-    <p class="description">{description}</p>
+    <p class="m-0 text-[19px] leading-relaxed">{description}</p>
 
-    <dl class="fields">
+    <dl class="m-0 flex w-[min(560px,100%)] flex-col text-left">
       {#each fields as field (field.id)}
-        <div class="field-row">
-          <dt>{field.label}</dt>
-          <dd>{field.phrase}</dd>
+        <div class="flex items-baseline gap-3 border-b border-surface-300-700 py-2">
+          <dt class="w-[118px] flex-none text-[11px] font-semibold tracking-[0.1em] text-surface-600-400 uppercase">
+            {field.label}
+          </dt>
+          <dd class="m-0 text-sm">{field.phrase}</dd>
         </div>
       {/each}
     </dl>
 
-    <div class="runs">
-      <span class="section-label">Próximos disparos</span>
+    <div class="flex flex-col items-center gap-2.5">
+      <span class="text-[11px] font-semibold tracking-[0.1em] text-surface-600-400 uppercase">
+        Próximos disparos
+      </span>
       {#if runs.length === 0}
-        <p class="hint">Nenhum disparo encontrado nos próximos 5 anos.</p>
+        <p class="m-0 text-xs text-surface-600-400">
+          Nenhum disparo encontrado nos próximos 5 anos.
+        </p>
       {:else}
-        <ul>
+        <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
           {#each runs as run (run.getTime())}
-            <li>{runFormatter.format(run)}</li>
+            <li class="font-mono text-[15px] text-surface-600-400">{runFormatter.format(run)}</li>
           {/each}
         </ul>
       {/if}
     </div>
   {/if}
 
-  <div class="examples">
-    <span class="section-label">Exemplos</span>
+  <div class="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
+    <span class="text-[11px] font-semibold tracking-[0.1em] text-surface-600-400 uppercase">
+      Exemplos
+    </span>
     {#each EXAMPLES as example (example)}
-      <button class="example" type="button" onclick={() => (expr = example)}>{example}</button>
+      <button
+        class="min-h-8 cursor-pointer border-0 bg-transparent px-0.5 py-1 font-mono text-[13px] text-primary-600-400 hover:underline"
+        type="button"
+        onclick={() => (expr = example)}
+      >
+        {example}
+      </button>
     {/each}
   </div>
 </section>
-
-<style>
-  .cron-tool {
-    align-items: center;
-    text-align: center;
-    max-width: 760px;
-  }
-
-  .cron-tool .page-intro {
-    align-items: center;
-  }
-
-  .expr-block {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    width: 100%;
-  }
-
-  .expr-input {
-    width: 100%;
-    padding: 20px 16px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: clamp(20px, 4.5vw, 28px);
-    letter-spacing: 0.06em;
-    text-align: center;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease;
-  }
-
-  .expr-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-  }
-
-  .expr-input[aria-invalid='true'] {
-    border-color: var(--error);
-  }
-
-  .expr-actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .description {
-    margin: 0;
-    font-size: 19px;
-    line-height: 1.5;
-    color: var(--text);
-  }
-
-  .runs {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .runs ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .runs li {
-    font-family: var(--font-mono);
-    font-size: 15px;
-    color: var(--text-2);
-  }
-
-  .segments {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px 24px;
-    margin-top: 10px;
-  }
-
-  .segment {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .token {
-    font-family: var(--font-mono);
-    font-size: 17px;
-    color: var(--text);
-  }
-
-  .seg-label {
-    font-size: 11px;
-    color: var(--text-3);
-  }
-
-  .fields {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: min(560px, 100%);
-    margin: 0;
-    text-align: left;
-  }
-
-  .field-row {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-  }
-
-  .field-row dt {
-    flex: none;
-    width: 118px;
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-3);
-  }
-
-  .field-row dd {
-    margin: 0;
-    font-size: 15px;
-    color: var(--text);
-  }
-
-  .examples {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 4px 14px;
-  }
-
-  .example {
-    min-height: 32px;
-    padding: 4px 2px;
-    border: 0;
-    background: transparent;
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .example:hover {
-    text-decoration: underline;
-  }
-</style>
