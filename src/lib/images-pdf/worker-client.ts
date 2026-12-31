@@ -56,7 +56,12 @@ export class ImagesPdfWorkerClient {
     const message: ImagesWorkerRequest = {
       id,
       type: 'generate',
-      images: images.map(({ id: imageId, name, file }) => ({ id: imageId, name, file })),
+      images: images.map(({ id: imageId, name, file, rotation }) => ({
+        id: imageId,
+        name,
+        file,
+        rotation,
+      })),
     };
     return new Promise<Uint8Array>((resolve, reject) => {
       this.pending.set(id, { resolve, reject, onProgress });

@@ -1,3 +1,5 @@
+import type { Rotation } from './model';
+
 export type ImagesPdfErrorCode = 'decode' | 'unsupported' | 'memory' | 'failed';
 
 export class ImagesPdfError extends Error {
@@ -16,6 +18,7 @@ export interface ImageInput {
   id: string;
   name: string;
   file: Blob;
+  rotation?: Rotation;
 }
 
 export interface ImagesProgressEvent {

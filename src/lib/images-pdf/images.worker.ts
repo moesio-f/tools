@@ -60,7 +60,11 @@ async function addImagePage(doc: PDFDocument, input: ImageInput): Promise<void> 
     if (typeof OffscreenCanvas === 'undefined') {
       throw new ImageProcessError('unsupported', 'OffscreenCanvas unavailable', input.id, input.name);
     }
-    const canvas = new OffscreenCanvas(bounded.width, bounded.height);
+    const rotation = input.rotation ?? 0;
+    const rotated = rotation === 90 || rotation === 270;
+    const outWidth = rotated ? bounded.height : bounded.width;
+    const outHeight = rotated ? bounded.width : bounded.height;
+    const canvas = new OffscreenCanvas(outWidth, outHeight);
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) {
       throw new ImageProcessError(
@@ -71,12 +75,24 @@ async function addImagePage(doc: PDFDocument, input: ImageInput): Promise<void> 
       );
     }
     context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, bounded.width, bounded.height);
+    context.fillRect(0, 0, outWidth, outHeight);
+    context.save();
+    if (rotation === 90) {
+      context.translate(outWidth, 0);
+      context.rotate(Math.PI / 2);
+    } else if (rotation === 180) {
+      context.translate(outWidth, outHeight);
+      context.rotate(Math.PI);
+    } else if (rotation === 270) {
+      context.translate(0, outHeight);
+      context.rotate(-Math.PI / 2);
+    }
     context.drawImage(bitmap, 0, 0, bounded.width, bounded.height);
+    context.restore();
     const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: JPEG_QUALITY });
     const jpeg = new Uint8Array(await blob.arrayBuffer());
     const embedded = await doc.embedJpg(jpeg);
-    const fit = fitImageOnA4(imageWidth, imageHeight);
+    const fit = fitImageOnA4(outWidth, outHeight);
     const page = doc.addPage([fit.pageWidth, fit.pageHeight]);
     page.drawImage(embedded, {
       x: fit.x,
