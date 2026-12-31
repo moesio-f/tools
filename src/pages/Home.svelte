@@ -20,7 +20,7 @@
   const recentTools = $derived(
     favorites.recents.flatMap((route) => {
       const tool = TOOLS.find((item) => item.route === route);
-      return tool ? [tool] : [];
+      return tool && !favorites.favorites.includes(tool.route) ? [tool] : [];
     }),
   );
   const groupedVisible = $derived(
@@ -68,6 +68,21 @@
       <Star size={16} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
     </button>
   </div>
+{/snippet}
+
+{#snippet shortcutChip(tool: Tool)}
+  <a
+    class="inline-flex min-h-9 items-center gap-2 rounded-full border border-surface-300-700 bg-surface-50-950 py-1 pr-3 pl-1 text-sm font-medium text-surface-950-50 no-underline shadow-sm transition-colors hover:border-surface-400-600 hover:bg-surface-100-900 max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11"
+    href={href(tool.route)}
+  >
+    <span
+      class="inline-flex size-7 flex-none items-center justify-center rounded-full"
+      style="background: color-mix(in srgb, {tool.tint} 15%, transparent); color: color-mix(in srgb, {tool.tint} 78%, var(--color-surface-950))"
+    >
+      <ToolIcon icon={tool.icon} size={16} />
+    </span>
+    {tool.label}
+  </a>
 {/snippet}
 
 <section class="mx-auto flex w-full max-w-[1180px] flex-col gap-8 max-sm:gap-6">
@@ -128,35 +143,39 @@
     {/if}
   {:else}
     {#if favoriteTools.length > 0}
-      <section class="flex flex-col gap-3" aria-label="Favoritos">
-        <h2 class="text-sm font-medium text-surface-600-400">Favoritos</h2>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section
+        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-x-4"
+        aria-label="Favoritos"
+      >
+        <h2 class="shrink-0 text-sm font-medium text-surface-600-400">Favoritos</h2>
+        <div class="flex flex-wrap gap-2">
           {#each favoriteTools as tool (tool.route)}
-            {@render toolCard(tool, false)}
+            {@render shortcutChip(tool)}
           {/each}
         </div>
       </section>
     {/if}
 
     {#if recentTools.length > 0}
-      <section class="flex flex-col gap-3" aria-label="Usados recentemente">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="text-sm font-medium text-surface-600-400">Usados recentemente</h2>
-          <button
-            class="btn btn-sm preset-tonal border border-surface-300-700 transition-colors hover:bg-surface-200-800"
-            type="button"
-            onclick={() => favorites.clearRecents()}
-            aria-label="Limpar ferramentas usadas recentemente"
-            title="Limpar ferramentas usadas recentemente"
-          >
-            Limpar
-          </button>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section
+        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-x-4"
+        aria-label="Usados recentemente"
+      >
+        <h2 class="shrink-0 text-sm font-medium text-surface-600-400">Usados recentemente</h2>
+        <div class="flex flex-wrap gap-2 sm:flex-1">
           {#each recentTools as tool (tool.route)}
-            {@render toolCard(tool, false)}
+            {@render shortcutChip(tool)}
           {/each}
         </div>
+        <button
+          class="btn btn-sm preset-tonal self-start border border-surface-300-700 transition-colors hover:bg-surface-200-800 sm:self-auto"
+          type="button"
+          onclick={() => favorites.clearRecents()}
+          aria-label="Limpar ferramentas usadas recentemente"
+          title="Limpar ferramentas usadas recentemente"
+        >
+          Limpar
+        </button>
       </section>
     {/if}
 
