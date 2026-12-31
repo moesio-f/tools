@@ -3,6 +3,12 @@
 @import '@skeletonlabs/skeleton-svelte';
 @import './ferramentas-theme.css';
 
+:root {
+  --mobile-nav-height: 65px;
+  --mobile-action-bottom: calc(var(--mobile-nav-height) + 9px + env(safe-area-inset-bottom));
+  --mobile-action-reserve: 84px;
+}
+
 @theme {
   /* Keep hexes in sync with TOOLS[].tint in src/lib/tools.ts. */
   --color-tool-pdf: #cf4b2a;
@@ -80,6 +86,14 @@
   .select,
   .textarea {
     --field-size: var(--text-sm);
+  }
+
+  @media (max-width: 640px), (pointer: coarse) {
+    .input,
+    .select,
+    .textarea {
+      --field-size: 1rem;
+    }
   }
 }
 

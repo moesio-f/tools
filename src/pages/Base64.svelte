@@ -2,6 +2,7 @@
   import { decode, encode } from '../lib/base64/codec';
   import { copy } from '../lib/clipboard';
   import { toastSuccess } from '../lib/state/toast.svelte';
+  import GroupSwitcher from '../lib/ui/GroupSwitcher.svelte';
   import Segmented from '../lib/ui/Segmented.svelte';
   import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
   import Eraser from '@lucide/svelte/icons/eraser';
@@ -58,6 +59,8 @@
     {/if}
   </header>
 
+  <GroupSwitcher current="base64" />
+
   <div class="flex flex-wrap items-center gap-3">
     <Segmented
       options={[
@@ -86,7 +89,7 @@
         Entrada
       </span>
       <textarea
-        class="block min-h-[240px] w-full flex-1 resize-none rounded-none border-0 bg-transparent p-4 font-mono text-sm leading-relaxed max-md:min-h-[180px]"
+        class="block min-h-[240px] w-full flex-1 resize-none rounded-none border-0 bg-transparent p-4 font-mono text-sm leading-relaxed max-sm:text-base [@media(pointer:coarse)]:text-base max-md:min-h-[180px]"
         rows="10"
         bind:value={input}
         spellcheck="false"
@@ -127,7 +130,7 @@
       </div>
       <textarea
         id="base64-output"
-        class="block min-h-[240px] w-full flex-1 resize-none rounded-none border-0 bg-transparent p-4 font-mono text-sm leading-relaxed max-md:min-h-[180px]"
+        class="block min-h-[240px] w-full flex-1 resize-none rounded-none border-0 bg-transparent p-4 font-mono text-sm leading-relaxed max-sm:text-base [@media(pointer:coarse)]:text-base max-md:min-h-[180px]"
         rows="10"
         readonly
         value={output}

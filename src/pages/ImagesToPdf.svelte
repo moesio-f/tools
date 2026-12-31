@@ -288,7 +288,7 @@
   }
 </script>
 
-<section class="mx-auto flex w-full max-w-[1180px] flex-col gap-5 max-md:pb-[84px]">
+<section class="mx-auto flex w-full max-w-[1180px] flex-col gap-5 max-md:pb-[var(--mobile-action-reserve)]">
   <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="flex flex-col gap-1.5">
       <h1 class="text-2xl font-semibold tracking-tight">Imagens para PDF</h1>
@@ -487,7 +487,7 @@
             <label class="flex flex-wrap items-center gap-1.5 text-sm text-surface-600-400">
               Intervalo
               <input
-                class="input min-h-10 min-w-[120px] flex-1 bg-surface-100-900 font-mono text-[13px]"
+                class="input min-h-10 min-w-[120px] flex-1 bg-surface-100-900 font-mono"
                 type="text"
                 bind:value={rangeInput}
                 placeholder="ex.: 2-4, 7"
@@ -505,7 +505,7 @@
 
       <section class="card preset-filled-surface-50-950 flex flex-col gap-3.5 rounded-xl border border-surface-300-700 p-4 shadow-sm">
         <h2 class="text-[17px] font-semibold">Gerar PDF</h2>
-    <div class="flex flex-wrap items-center gap-2.5 text-sm text-surface-600-400 max-md:fixed max-md:right-4 max-md:bottom-[calc(74px+env(safe-area-inset-bottom))] max-md:left-4 max-md:z-30 max-md:rounded-xl max-md:border max-md:border-surface-300-700 max-md:bg-surface-50-950/95 max-md:p-2.5 max-md:shadow-sm max-md:backdrop-blur">
+    <div class="flex flex-wrap items-center gap-2.5 text-sm text-surface-600-400 max-md:fixed max-md:right-4 max-md:bottom-[var(--mobile-action-bottom)] max-md:left-4 max-md:z-30 max-md:rounded-xl max-md:border max-md:border-surface-300-700 max-md:bg-surface-50-950/95 max-md:p-2.5 max-md:shadow-sm max-md:backdrop-blur">
       <button class="btn preset-filled-surface-950-50 min-h-12 w-full px-5 max-md:min-h-[52px] max-md:flex-1 {result ? 'max-md:hidden' : ''}" type="button" onclick={generate} disabled={!canGenerate}>
         {busy ? 'Gerando…' : 'Gerar PDF'}
       </button>
@@ -516,7 +516,7 @@
     {#if result}
       <div class="flex flex-col items-start gap-3 rounded-xl border border-success-500/40 bg-success-500/10 p-4" role="status">
         <p class="m-0 text-sm">PDF pronto com {result.count} {result.count === 1 ? 'página' : 'páginas'}.</p>
-        <a class="btn preset-filled-surface-950-50 min-h-12 px-5 max-md:fixed max-md:right-4 max-md:bottom-[calc(74px+env(safe-area-inset-bottom))] max-md:left-4 max-md:z-30 max-md:min-h-[54px] max-md:shadow-sm" href={result.url} download={result.name} onclick={() => toastSuccess('Download iniciado!')}>Baixar PDF</a>
+        <a class="btn preset-filled-surface-950-50 min-h-12 px-5 max-md:fixed max-md:right-4 max-md:bottom-[var(--mobile-action-bottom)] max-md:left-4 max-md:z-30 max-md:min-h-[54px] max-md:shadow-sm" href={result.url} download={result.name} onclick={() => toastSuccess('Download iniciado!')}>Baixar PDF</a>
       </div>
     {/if}
       </section>

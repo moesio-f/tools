@@ -25,12 +25,23 @@ export function filterTools<T extends Pick<Tool, 'label' | 'blurb' | 'group'>>(
   );
 }
 
-export const GROUPS: readonly { id: ToolGroup; label: string }[] = [
-  { id: 'documentos', label: 'Documentos' },
-  { id: 'texto', label: 'Texto' },
-  { id: 'rede', label: 'Rede' },
-  { id: 'desenvolvimento', label: 'Desenvolvimento' },
+export const GROUPS: readonly { id: ToolGroup; label: string; shortLabel: string }[] = [
+  { id: 'documentos', label: 'Documentos', shortLabel: 'Docs' },
+  { id: 'texto', label: 'Texto', shortLabel: 'Texto' },
+  { id: 'rede', label: 'Rede', shortLabel: 'Rede' },
+  { id: 'desenvolvimento', label: 'Desenvolvimento', shortLabel: 'Dev' },
 ];
+
+export function planMobileNav<T extends { id: string }>(
+  groups: readonly T[],
+  maxGroups = 4,
+): { visible: T[]; overflow: T[] } {
+  if (groups.length <= maxGroups) return { visible: [...groups], overflow: [] };
+  return {
+    visible: groups.slice(0, maxGroups - 1),
+    overflow: groups.slice(maxGroups - 1),
+  };
+}
 
 export const TOOLS: readonly Tool[] = [
   {

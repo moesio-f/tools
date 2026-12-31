@@ -158,7 +158,7 @@
     </span>
     {#each EXAMPLES as example (example)}
       <button
-        class="min-h-8 cursor-pointer border-0 bg-transparent px-0.5 py-1 font-mono text-[13px] text-primary-600-400 hover:underline"
+        class="min-h-11 cursor-pointer border-0 bg-transparent px-0.5 py-1 font-mono text-[13px] text-primary-600-400 hover:underline sm:min-h-8 [@media(pointer:coarse)]:min-h-11"
         type="button"
         onclick={() => (expr = example)}
       >

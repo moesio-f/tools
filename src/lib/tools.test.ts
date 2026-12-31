@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOOLS, filterTools } from './tools';
+import { GROUPS, TOOLS, filterTools, planMobileNav } from './tools';
 
 describe('filterTools', () => {
   it('returns every tool for an empty query', () => {
@@ -22,5 +22,24 @@ describe('filterTools', () => {
 
   it('returns nothing when no tool matches', () => {
     expect(filterTools(TOOLS, 'zzzzz')).toEqual([]);
+  });
+});
+
+describe('planMobileNav', () => {
+  it('keeps every group visible when there are four or fewer', () => {
+    const plan = planMobileNav(GROUPS);
+    expect(plan.visible).toEqual(GROUPS);
+    expect(plan.overflow).toEqual([]);
+  });
+
+  it('moves the trailing groups into overflow above four groups', () => {
+    const groups = Array.from({ length: 6 }, (_, index) => ({ id: `group-${index}` }));
+    const plan = planMobileNav(groups);
+    expect(plan.visible.map((group) => group.id)).toEqual(['group-0', 'group-1', 'group-2']);
+    expect(plan.overflow.map((group) => group.id)).toEqual(['group-3', 'group-4', 'group-5']);
+  });
+
+  it('returns empty lists for no groups', () => {
+    expect(planMobileNav([])).toEqual({ visible: [], overflow: [] });
   });
 });

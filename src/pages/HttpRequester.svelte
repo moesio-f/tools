@@ -346,7 +346,7 @@
       </span>
       <div class="flex flex-col gap-2" role="group" aria-labelledby="headers-label">
         {#each headers as row, i (i)}
-          <div class="flex items-center gap-2 max-sm:flex-wrap">
+          <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
             <input
               class="input min-w-0 flex-1"
               type="text"
@@ -368,7 +368,7 @@
               aria-label={`Valor do cabeçalho ${i + 1}`}
             />
             <button
-              class="btn btn-icon btn-sm preset-tonal border border-surface-300-700 flex-none"
+              class="btn btn-icon btn-sm preset-tonal border border-surface-300-700 flex-none self-end sm:self-auto"
               type="button"
               onclick={() => removeHeader(i)}
               disabled={sending}
@@ -391,7 +391,7 @@
           Corpo
         </span>
         <textarea
-          class="textarea w-full font-mono text-[13px] leading-relaxed"
+          class="textarea w-full font-mono leading-relaxed"
           rows="7"
           bind:value={body}
           disabled={sending}

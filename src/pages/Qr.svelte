@@ -8,6 +8,7 @@
     type ModuleShape,
   } from '../lib/qr/render';
   import { toastSuccess } from '../lib/state/toast.svelte';
+  import GroupSwitcher from '../lib/ui/GroupSwitcher.svelte';
   import Segmented from '../lib/ui/Segmented.svelte';
 
   const SIZE_OPTIONS = [
@@ -114,14 +115,18 @@
     </p>
   </header>
 
-  <div class="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_320px] max-md:pb-[76px]">
+  <GroupSwitcher current="qr" />
+
+  <div class="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_320px] {hasPreview
+    ? 'max-md:pb-[var(--mobile-action-reserve)]'
+    : ''}">
     <div class="card preset-filled-surface-50-950 flex flex-col gap-3 rounded-xl border border-surface-300-700 p-[18px] shadow-sm">
       <label class="flex flex-col gap-1">
         <span class="text-sm font-medium text-surface-950-50">
           Texto
         </span>
         <textarea
-          class="textarea min-h-[112px] w-full bg-surface-100-900 font-mono text-sm"
+          class="textarea min-h-[112px] w-full bg-surface-100-900 font-mono"
           rows="5"
           bind:value={text}
           placeholder="https://example.com"
@@ -149,7 +154,7 @@
         ></canvas>
       </div>
       <button
-        class="btn preset-filled-surface-950-50 w-full min-h-12 max-md:fixed max-md:right-4 max-md:bottom-[calc(74px+env(safe-area-inset-bottom))] max-md:left-4 max-md:z-30 max-md:min-h-[54px] max-md:shadow-sm {!hasPreview
+        class="btn preset-filled-surface-950-50 w-full min-h-12 max-md:fixed max-md:right-4 max-md:bottom-[var(--mobile-action-bottom)] max-md:left-4 max-md:z-30 max-md:min-h-[54px] max-md:w-auto max-md:shadow-sm {!hasPreview
           ? 'max-md:hidden'
           : ''}"
         type="button"

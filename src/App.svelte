@@ -18,6 +18,7 @@
   import Home from './pages/Home.svelte';
   import HttpRequester from './pages/HttpRequester.svelte';
   import Qr from './pages/Qr.svelte';
+  import MobileNav from './lib/ui/MobileNav.svelte';
 
   let PdfPage = $state<Component | null>(null);
   let PdfCompressPage = $state<Component | null>(null);
@@ -46,10 +47,6 @@
       });
     }
   });
-
-  const isDocumentos = $derived(
-    router.page === 'pdf' || router.page === 'pdf-compress' || router.page === 'images-to-pdf',
-  );
 
   $effect(() => {
     if (router.route) favorites.recordRecent(router.route);
@@ -152,7 +149,7 @@
   </aside>
 
   <div
-    class="flex min-w-0 flex-1 flex-col pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0"
+    class="flex min-w-0 flex-1 flex-col pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom))] md:pb-0"
   >
     <header
       class="sticky top-0 z-[35] flex min-h-14 items-center justify-between gap-3 border-b border-surface-300-700 bg-surface-50-950/90 px-4 backdrop-blur md:hidden"
@@ -222,60 +219,13 @@
       </div>
     </footer>
 
-    <nav
-      class="fixed right-0 bottom-0 left-0 z-40 flex gap-0.5 border-t border-surface-300-700 bg-surface-50-950/95 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur md:hidden"
-      aria-label="Ferramentas"
-    >
-      <a
-        class="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl pt-1 text-[10.5px] font-semibold text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {router.page ===
-        'home'
-          ? 'bg-surface-200-800 text-surface-950-50'
-          : ''}"
-        href={href()}
-        aria-current={router.page === 'home' ? 'page' : undefined}
-      >
-        <House size={22} aria-hidden="true" />
-        <span>Início</span>
-      </a>
-      <a
-        class="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl pt-1 text-[10.5px] font-semibold text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {isDocumentos
-          ? 'bg-surface-200-800 text-surface-950-50'
-          : ''}"
-        href={href('pdf')}
-        aria-current={isDocumentos ? 'page' : undefined}
-      >
-        <ToolIcon icon="pdf" size={22} />
-        <span>Documentos</span>
-      </a>
-      <a
-        class="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl pt-1 text-[10.5px] font-semibold text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {router.route ===
-        'qr'
-          ? 'bg-surface-200-800 text-surface-950-50'
-          : ''}"
-        href={href('qr')}
-        aria-current={router.route === 'qr' ? 'page' : undefined}
-      >
-        <ToolIcon icon="qr" size={22} />
-        <span>QR code</span>
-      </a>
-      <a
-        class="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl pt-1 text-[10.5px] font-semibold text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {router.route ===
-        'base64'
-          ? 'bg-surface-200-800 text-surface-950-50'
-          : ''}"
-        href={href('base64')}
-        aria-current={router.route === 'base64' ? 'page' : undefined}
-      >
-        <ToolIcon icon="base64" size={22} />
-        <span>Base64</span>
-      </a>
-    </nav>
+    <MobileNav />
   </div>
 </div>
 
 <Toast.Group
   toaster={toaster}
-  class="fixed right-4 bottom-20 z-[100] flex flex-col gap-2 sm:bottom-4"
+  class="fixed top-[calc(3.5rem+0.5rem)] right-4 left-4 z-[100] flex flex-col items-end gap-2 md:top-auto md:bottom-4 md:left-auto"
 >
   {#snippet children(item)}
     {@const toastType = item.type ?? 'info'}
@@ -313,7 +263,7 @@
       </Toast.Message>
       <Toast.CloseTrigger
         aria-label="Fechar"
-        class="inline-flex size-8 flex-none cursor-pointer items-center justify-center rounded-md text-surface-600-400 transition-colors hover:bg-surface-200-800 hover:text-surface-950-50"
+        class="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-md text-surface-600-400 transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 sm:size-8 [@media(pointer:coarse)]:size-11"
       >
         <X size={16} />
       </Toast.CloseTrigger>

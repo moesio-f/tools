@@ -199,7 +199,7 @@
   }
 </script>
 
-<section class="mx-auto flex w-full max-w-[920px] flex-col gap-5 max-md:pb-[84px]">
+<section class="mx-auto flex w-full max-w-[920px] flex-col gap-5 max-md:pb-[var(--mobile-action-reserve)]">
   <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="flex flex-col gap-1.5">
       <h1 class="text-2xl font-semibold tracking-tight">Comprimir PDF</h1>
@@ -279,7 +279,7 @@
       </div>
       <PresetOptions name="compress-preset" wide bind:value={preset} onSelect={selectPreset} />
 
-      <div class="flex flex-wrap items-center gap-2.5 text-sm text-surface-600-400 max-md:fixed max-md:right-4 max-md:bottom-[calc(74px+env(safe-area-inset-bottom))] max-md:left-4 max-md:z-30 max-md:rounded-xl max-md:border max-md:border-surface-300-700 max-md:bg-surface-50-950/95 max-md:p-2.5 max-md:shadow-sm max-md:backdrop-blur">
+      <div class="flex flex-wrap items-center gap-2.5 text-sm text-surface-600-400 max-md:fixed max-md:right-4 max-md:bottom-[var(--mobile-action-bottom)] max-md:left-4 max-md:z-30 max-md:rounded-xl max-md:border max-md:border-surface-300-700 max-md:bg-surface-50-950/95 max-md:p-2.5 max-md:shadow-sm max-md:backdrop-blur">
         <button
           class="btn preset-filled-surface-950-50 min-h-12 px-5 max-md:min-h-[52px] max-md:flex-1 {result ? 'max-md:hidden' : ''}"
           type="button"
@@ -320,7 +320,7 @@
               A compressão não ficou menor que a versão sem perda; mantivemos a menor versão.
             </p>
           {/if}
-          <a class="btn preset-filled-surface-950-50 min-h-12 px-5 max-md:fixed max-md:right-4 max-md:bottom-[calc(74px+env(safe-area-inset-bottom))] max-md:left-4 max-md:z-30 max-md:min-h-[54px] max-md:shadow-sm" href={result.url} download={result.name} onclick={() => toastSuccess('Download iniciado!')}>
+          <a class="btn preset-filled-surface-950-50 min-h-12 px-5 max-md:fixed max-md:right-4 max-md:bottom-[var(--mobile-action-bottom)] max-md:left-4 max-md:z-30 max-md:min-h-[54px] max-md:shadow-sm" href={result.url} download={result.name} onclick={() => toastSuccess('Download iniciado!')}>
             {result.usedOriginal ? 'Baixar original' : 'Baixar PDF comprimido'}
           </a>
         </div>

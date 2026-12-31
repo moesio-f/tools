@@ -3,7 +3,6 @@
   import { favorites } from '../lib/state/favorites.svelte';
   import { GROUPS, TOOLS, filterTools, type Tool } from '../lib/tools';
   import ToolIcon from '../lib/ui/ToolIcon.svelte';
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Search from '@lucide/svelte/icons/search';
   import Star from '@lucide/svelte/icons/star';
   import X from '@lucide/svelte/icons/x';
@@ -36,8 +35,8 @@
   {@const isFavorite = favorites.favorites.includes(tool.route)}
   <div class="relative {featured ? 'lg:col-span-full' : ''}">
     <a
-      class="card preset-filled-surface-50-950 flex h-full flex-col gap-3.5 rounded-xl border border-surface-300-700 p-[22px] text-surface-950-50 no-underline shadow-sm transition-colors hover:border-surface-400-600 hover:bg-surface-100-900 max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:p-3.5 {featured
-        ? 'lg:flex-row lg:items-center lg:p-6'
+      class="card preset-filled-surface-50-950 flex h-full flex-col gap-3.5 rounded-xl border border-surface-300-700 p-[22px] pr-14 text-surface-950-50 no-underline shadow-sm transition-colors hover:border-surface-400-600 hover:bg-surface-100-900 max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:p-3.5 max-sm:pr-14 {featured
+        ? 'lg:flex-row lg:items-center lg:p-6 lg:pr-14'
         : ''}"
       href={href(tool.route)}
     >
@@ -55,17 +54,9 @@
         </span>
         <span class="text-sm text-surface-600-400">{tool.blurb}</span>
       </span>
-      <span
-        class="ml-auto hidden self-center text-surface-500 max-sm:block {featured
-          ? 'lg:block'
-          : 'lg:hidden'}"
-        aria-hidden="true"
-      >
-        <ChevronRight size={22} />
-      </span>
     </a>
     <button
-      class="btn btn-icon btn-sm absolute top-2 right-2 text-surface-600-400 transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {isFavorite
+      class="btn btn-icon btn-sm absolute top-2 right-2 text-surface-600-400 transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 max-sm:top-1/2 max-sm:-translate-y-1/2 {isFavorite
         ? 'text-amber-500 hover:text-amber-500'
         : ''}"
       type="button"
