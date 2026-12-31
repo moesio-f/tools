@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="ferramentas">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,13 +13,6 @@
       type="font/woff2"
       crossorigin
     />
-    <script>
-      // Apply the stored theme before first paint. Key and format match src/lib/state/theme.svelte.ts.
-      try {
-        var theme = JSON.parse(localStorage.getItem('theme')).value;
-        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="app"></div>

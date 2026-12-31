@@ -1,9 +1,18 @@
 <script lang="ts">
   import type { Component } from 'svelte';
   import { href, router } from './lib/state/router.svelte';
-  import { theme } from './lib/state/theme.svelte';
-  import { GROUPS, TOOLS } from './lib/tools';
+  import { favorites } from './lib/state/favorites.svelte';
+  import { GROUPS, TOOLS, type Tool } from './lib/tools';
   import ToolIcon from './lib/ui/ToolIcon.svelte';
+  import { toaster } from './lib/state/toast.svelte';
+  import { Toast } from '@skeletonlabs/skeleton-svelte';
+  import House from '@lucide/svelte/icons/house';
+  import Settings from '@lucide/svelte/icons/settings';
+  import CircleAlert from '@lucide/svelte/icons/circle-alert';
+  import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import Info from '@lucide/svelte/icons/info';
+  import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+  import X from '@lucide/svelte/icons/x';
   import Base64 from './pages/Base64.svelte';
   import Cron from './pages/Cron.svelte';
   import Home from './pages/Home.svelte';
@@ -41,115 +50,133 @@
   const isDocumentos = $derived(
     router.page === 'pdf' || router.page === 'pdf-compress' || router.page === 'images-to-pdf',
   );
+
+  $effect(() => {
+    if (router.route) favorites.recordRecent(router.route);
+  });
+
+  function navStyle(tool: Tool, active: boolean): string | undefined {
+    void tool;
+    return active ? 'background: var(--color-surface-200-800)' : undefined;
+  }
+
 </script>
 
 {#snippet brandMark()}
-  <svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true">
-    <rect width="32" height="32" rx="8" fill="var(--accent)" />
-    <g transform="translate(4 4)" fill="none" stroke="var(--accent-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-      <circle cx="12" cy="12" r="3" />
-    </g>
-  </svg>
-  <span class="brand-text">Ferramentas</span>
+  <span
+    class="grid size-[34px] flex-none place-items-center rounded-[9px] bg-surface-950-50 text-surface-50-950"
+    aria-hidden="true"
+  >
+    <Settings size={20} />
+  </span>
+  <span class="hidden lg:inline">Ferramentas</span>
 {/snippet}
 
-{#snippet themeIcon()}
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    {#if theme.current === 'dark'}
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-    {:else}
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    {/if}
-  </svg>
+{#snippet iconPlate(tint: string, icon: string, size: number)}
+  <span
+    class="inline-flex size-6 flex-none items-center justify-center"
+    style="color: {tint}"
+  >
+    <ToolIcon {icon} {size} />
+  </span>
 {/snippet}
 
-<div class="shell">
-  <aside class="sidebar">
-    <a class="brand" href={href()} aria-current={router.page === 'home' ? 'page' : undefined}>
+<div class="flex min-h-dvh">
+  <aside
+    class="sticky top-0 hidden h-dvh w-[78px] flex-none flex-col overflow-y-auto border-r border-surface-300-700 bg-surface-50-950 p-3 md:flex lg:w-[250px]"
+  >
+    <a
+      class="inline-flex items-center justify-center gap-2 px-2 pt-1 pb-3 text-sm font-semibold tracking-tight text-surface-950-50 no-underline lg:justify-start"
+      href={href()}
+      aria-current={router.page === 'home' ? 'page' : undefined}
+    >
       {@render brandMark()}
     </a>
 
-    <nav class="side-nav" aria-label="Ferramentas">
+    <nav class="flex flex-col gap-0.5" aria-label="Ferramentas">
       <a
-        class="nav-item"
-        style="--tool-tint:var(--accent)"
+        class="flex min-h-10 items-center justify-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 lg:justify-start {router.page ===
+        'home'
+          ? 'bg-surface-200-800 font-medium text-surface-950-50'
+          : ''}"
         href={href()}
         aria-current={router.page === 'home' ? 'page' : undefined}
       >
-        <span class="icon-plate nav-plate">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V21h14V9.5" />
-          </svg>
+        <span class="inline-flex size-6 flex-none items-center justify-center text-primary-600-400">
+          <House size={18} aria-hidden="true" />
         </span>
-        <span class="nav-label">Início</span>
+        <span class="hidden lg:inline">Início</span>
       </a>
 
       {#each GROUPS as group (group.id)}
-        <div class="nav-group">
-          <span class="group-label nav-group-label">{group.label}</span>
+        <div class="mt-4 flex flex-col gap-0.5">
+          <span
+            class="hidden px-2 pb-1 text-xs font-medium text-surface-600-400 lg:block"
+          >
+            {group.label}
+          </span>
           {#each TOOLS.filter((tool) => tool.group === group.id) as tool (tool.route)}
+            {@const active = router.route === tool.route}
             <a
-              class="nav-item"
-              style="--tool-tint:{tool.tint}"
+              class="flex min-h-10 items-center justify-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 lg:justify-start {active
+                ? 'bg-surface-200-800 font-medium text-surface-950-50'
+                : ''}"
+              style={navStyle(tool, active)}
               href={href(tool.route)}
               aria-label={tool.label}
-              aria-current={router.route === tool.route ? 'page' : undefined}
+              aria-current={active ? 'page' : undefined}
             >
-              <span class="icon-plate nav-plate"><ToolIcon icon={tool.icon} size={18} /></span>
-              <span class="nav-label">{tool.label}</span>
+              {@render iconPlate(tool.tint, tool.icon, 18)}
+              <span class="hidden lg:inline">{tool.label}</span>
             </a>
           {/each}
         </div>
       {/each}
     </nav>
 
-    <div class="side-bottom">
-      <button
-        class="theme-row"
-        type="button"
-        onclick={() => theme.toggle()}
-        aria-label={theme.current === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
-        title={theme.current === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
-      >
-        {@render themeIcon()}
-        <span class="nav-label">Tema</span>
-      </button>
+    <div
+      class="mt-auto flex flex-col gap-2 border-t border-surface-300-700 pt-4"
+    >
       <a
-        class="side-link side-extra"
+        class="hidden px-2.5 py-1 text-[13px] font-medium lg:block"
         href="https://github.com/moesio-f/tools"
         target="_blank"
         rel="noreferrer"
       >
         GitHub
       </a>
-      <p class="side-note side-extra">
+      <p class="hidden px-2.5 text-xs leading-relaxed text-surface-600-400 lg:block">
         Tudo roda no seu navegador. Seus arquivos e textos não saem deste dispositivo.
       </p>
     </div>
   </aside>
 
-  <div class="content">
-    <header class="topbar">
-      <a class="brand" href={href()} aria-current={router.page === 'home' ? 'page' : undefined}>
-        {@render brandMark()}
-      </a>
-      <button
-        class="btn ghost topbar-theme"
-        type="button"
-        onclick={() => theme.toggle()}
-        aria-label={theme.current === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
-        title={theme.current === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+  <div
+    class="flex min-w-0 flex-1 flex-col pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0"
+  >
+    <header
+      class="sticky top-0 z-[35] flex min-h-14 items-center justify-between gap-3 border-b border-surface-300-700 bg-surface-50-950/90 px-4 backdrop-blur md:hidden"
+    >
+      <a
+        class="inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-surface-950-50 no-underline"
+        href={href()}
+        aria-current={router.page === 'home' ? 'page' : undefined}
       >
-        {@render themeIcon()}
-      </button>
+        <span
+          class="grid size-[34px] place-items-center rounded-[9px] bg-surface-950-50 text-surface-50-950"
+          aria-hidden="true"
+        >
+          <Settings size={20} />
+        </span>
+        <span>Ferramentas</span>
+      </a>
     </header>
 
-    <main class="inner">
+    <main
+      class="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5 pb-7 sm:px-6 lg:px-8 lg:pt-7 lg:pb-11"
+    >
       {#key router.page}
-        <div class="page">
+        <div class="page-enter">
           {#if router.page === 'home'}
             <Home />
           {:else if router.page === 'base64'}
@@ -183,38 +210,59 @@
       {/key}
     </main>
 
-    <footer class="foot">
-      <div class="inner foot-inner">
-        <div class="foot-copy">
-          <p>Tudo roda no seu navegador.</p>
-          <p>Seus arquivos e textos não saem deste dispositivo.</p>
+    <footer class="border-t border-surface-300-700 py-5 pb-8 text-[13px] text-surface-600-400">
+      <div
+        class="mx-auto flex w-full max-w-[1280px] flex-wrap items-start justify-between gap-3 px-4 sm:px-6 lg:px-8"
+      >
+        <div>
+          <p class="m-0 font-medium text-surface-600-400">Tudo roda no seu navegador.</p>
+          <p class="m-0">Seus arquivos e textos não saem deste dispositivo.</p>
         </div>
         <a href="https://github.com/moesio-f/tools" target="_blank" rel="noreferrer">GitHub</a>
       </div>
     </footer>
 
-    <nav class="bottomnav" aria-label="Ferramentas">
-      <a href={href()} aria-current={router.page === 'home' ? 'page' : undefined}>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 10.5 12 3l9 7.5" />
-          <path d="M5 9.5V21h14V9.5" />
-        </svg>
+    <nav
+      class="fixed right-0 bottom-0 left-0 z-40 flex gap-0.5 border-t border-surface-300-700 bg-surface-50-950/95 px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+      aria-label="Ferramentas"
+    >
+      <a
+        class="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl pt-1 text-[10.5px] font-semibold text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {router.page ===
+        'home'
+          ? 'bg-surface-200-800 text-surface-950-50'
+          : ''}"
+        href={href()}
+        aria-current={router.page === 'home' ? 'page' : undefined}
+      >
+        <House size={22} aria-hidden="true" />
         <span>Início</span>
       </a>
       <a
-        style="--tool-tint:#cf4b2a"
+        class="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl pt-1 text-[10.5px] font-semibold text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {isDocumentos
+          ? 'bg-surface-200-800 text-surface-950-50'
+          : ''}"
         href={href('pdf')}
         aria-current={isDocumentos ? 'page' : undefined}
       >
         <ToolIcon icon="pdf" size={22} />
         <span>Documentos</span>
       </a>
-      <a style="--tool-tint:#2456e6" href={href('qr')} aria-current={router.route === 'qr' ? 'page' : undefined}>
+      <a
+        class="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl pt-1 text-[10.5px] font-semibold text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {router.route ===
+        'qr'
+          ? 'bg-surface-200-800 text-surface-950-50'
+          : ''}"
+        href={href('qr')}
+        aria-current={router.route === 'qr' ? 'page' : undefined}
+      >
         <ToolIcon icon="qr" size={22} />
         <span>QR code</span>
       </a>
       <a
-        style="--tool-tint:#b97d10"
+        class="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl pt-1 text-[10.5px] font-semibold text-surface-600-400 no-underline transition-colors hover:bg-surface-200-800 hover:text-surface-950-50 {router.route ===
+        'base64'
+          ? 'bg-surface-200-800 text-surface-950-50'
+          : ''}"
         href={href('base64')}
         aria-current={router.route === 'base64' ? 'page' : undefined}
       >
@@ -225,307 +273,50 @@
   </div>
 </div>
 
-<style>
-  .shell {
-    display: flex;
-    min-height: 100dvh;
-  }
-
-  .sidebar {
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    flex: none;
-    width: 250px;
-    height: 100dvh;
-    padding: 20px 16px;
-    overflow-y: auto;
-    border-right: 1px solid var(--border);
-    background: var(--surface);
-  }
-
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 4px 8px 18px;
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--text);
-    text-decoration: none;
-  }
-
-  .side-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .nav-group {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin-top: 16px;
-  }
-
-  .nav-group-label {
-    padding: 0 10px 6px;
-  }
-
-  .nav-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 5px 10px;
-    border-radius: var(--radius-sm);
-    color: var(--text-2);
-    text-decoration: none;
-    font-size: 14.5px;
-    font-weight: 550;
-    transition: background-color 0.16s ease, color 0.16s ease;
-  }
-
-  .nav-item:hover {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-
-  .nav-item[aria-current='page'] {
-    background: color-mix(in srgb, var(--tool-tint) 13%, var(--surface));
-    color: color-mix(in srgb, var(--tool-tint) 72%, var(--text));
-    box-shadow: inset 3px 0 0 var(--tool-tint);
-    font-weight: 650;
-  }
-
-  .nav-plate {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-  }
-
-  .side-bottom {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
-  }
-
-  .theme-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-2);
-    font-size: 14.5px;
-    font-weight: 550;
-    cursor: pointer;
-    text-align: left;
-  }
-
-  .theme-row:hover {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-
-  .side-link {
-    padding: 4px 10px;
-    font-size: 13px;
-    font-weight: 550;
-  }
-
-  .side-note {
-    margin: 0;
-    padding: 0 10px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--text-3);
-  }
-
-  .content {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .topbar {
-    display: none;
-  }
-
-  .inner {
-    width: 100%;
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 0 32px;
-  }
-
-  main.inner {
-    flex: 1;
-    padding-top: 28px;
-    padding-bottom: 44px;
-  }
-
-  .page {
-    animation: page-enter 0.18s ease-out;
-  }
-
-  @keyframes page-enter {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .foot {
-    border-top: 1px solid var(--border);
-    padding: 20px 0 32px;
-    font-size: 13px;
-    color: var(--text-3);
-  }
-
-  .foot-inner {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px 24px;
-  }
-
-  .foot-copy p {
-    margin: 0;
-  }
-
-  .foot-copy p:first-child {
-    color: var(--text-2);
-    font-weight: 550;
-  }
-
-  .bottomnav {
-    display: none;
-  }
-
-  @media (max-width: 1023px) {
-    .sidebar {
-      width: 78px;
-      padding: 20px 12px;
-    }
-
-    .brand {
-      justify-content: center;
-      padding-inline: 0;
-    }
-
-    .brand-text,
-    .nav-label,
-    .nav-group-label,
-    .side-extra {
-      display: none;
-    }
-
-    .nav-item,
-    .theme-row {
-      justify-content: center;
-      padding-inline: 4px;
-    }
-
-    .inner {
-      padding-inline: 24px;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .sidebar {
-      display: none;
-    }
-
-    .content {
-      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
-    }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 35;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      min-height: 56px;
-      padding: 0 16px;
-      border-bottom: 1px solid var(--border);
-      background: color-mix(in srgb, var(--surface) 88%, transparent);
-      backdrop-filter: blur(10px);
-    }
-
-    .topbar .brand {
-      padding: 0;
-    }
-
-    .topbar-theme {
-      padding: 8px;
-    }
-
-    .inner {
-      padding-inline: 16px;
-    }
-
-    main.inner {
-      padding-top: 20px;
-      padding-bottom: 28px;
-    }
-
-    .foot-inner {
-      flex-direction: column;
-    }
-
-    .bottomnav {
-      position: fixed;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      z-index: var(--z-nav);
-      display: flex;
-      gap: 2px;
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-      border-top: 1px solid var(--border);
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
-      backdrop-filter: blur(12px);
-    }
-
-    .bottomnav a {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      min-height: 52px;
-      padding-top: 5px;
-      border-radius: 12px;
-      color: var(--text-3);
-      font-size: 10.5px;
-      font-weight: 600;
-      text-decoration: none;
-      transition: color 0.16s ease, background-color 0.16s ease;
-    }
-
-    .bottomnav a[aria-current='page'] {
-      background: color-mix(in srgb, var(--tool-tint, var(--accent)) 14%, var(--surface));
-      color: color-mix(in srgb, var(--tool-tint, var(--accent)) 78%, var(--text));
-    }
-  }
-</style>
+<Toast.Group
+  toaster={toaster}
+  class="fixed right-4 bottom-20 z-[100] flex flex-col gap-2 sm:bottom-4"
+>
+  {#snippet children(item)}
+    {@const toastType = item.type ?? 'info'}
+    <Toast
+      toast={item}
+      class="flex w-[320px] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-surface-300-700 bg-surface-50-950 p-3.5 text-surface-950-50 shadow-lg"
+    >
+      <span
+        class="inline-flex size-9 flex-none items-center justify-center rounded-lg {toastType === 'success'
+          ? 'preset-tonal-success'
+          : toastType === 'warning'
+            ? 'preset-tonal-warning'
+            : toastType === 'error'
+              ? 'preset-tonal-error'
+              : 'preset-tonal'}"
+        aria-hidden="true"
+      >
+        {#if toastType === 'success'}
+          <CircleCheck size={18} />
+        {:else if toastType === 'warning'}
+          <TriangleAlert size={18} />
+        {:else if toastType === 'error'}
+          <CircleAlert size={18} />
+        {:else}
+          <Info size={18} />
+        {/if}
+      </span>
+      <Toast.Message class="min-w-0 flex-1">
+        <Toast.Title class="text-sm font-semibold">{item.title}</Toast.Title>
+        {#if item.description}
+          <Toast.Description class="mt-0.5 text-sm text-surface-600-400">
+            {item.description}
+          </Toast.Description>
+        {/if}
+      </Toast.Message>
+      <Toast.CloseTrigger
+        aria-label="Fechar"
+        class="inline-flex size-8 flex-none cursor-pointer items-center justify-center rounded-md text-surface-600-400 transition-colors hover:bg-surface-200-800 hover:text-surface-950-50"
+      >
+        <X size={16} />
+      </Toast.CloseTrigger>
+    </Toast>
+  {/snippet}
+</Toast.Group>

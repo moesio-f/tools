@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import type { Plugin } from 'vite';
 
 const BASE = '/tools/';
@@ -62,7 +63,7 @@ function pdfjsAssets(): Plugin {
 
 export default defineConfig({
   base: BASE,
-  plugins: [svelte(), pdfjsAssets()],
+  plugins: [svelte(), tailwindcss(), pdfjsAssets()],
   test: {
     include: ['src/**/*.test.ts', 'companion/**/*.test.mjs'],
   },

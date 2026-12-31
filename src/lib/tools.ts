@@ -1,5 +1,6 @@
 export type ToolGroup = 'documentos' | 'texto' | 'rede' | 'desenvolvimento';
 
+// Keep tint hexes in sync with --color-tool-* in src/app.css @theme.
 export interface Tool {
   route: 'base64' | 'qr' | 'pdf' | 'pdf-compress' | 'images-to-pdf' | 'http' | 'cron';
   label: string;
@@ -8,6 +9,20 @@ export interface Tool {
   icon: string;
   group: ToolGroup;
   tint: string;
+}
+
+export function filterTools<T extends Pick<Tool, 'label' | 'blurb' | 'group'>>(
+  tools: readonly T[],
+  query: string,
+): T[] {
+  const normalized = query.trim().toLowerCase();
+  if (normalized === '') return [...tools];
+  const groupLabels = new Map(GROUPS.map((group) => [group.id, group.label]));
+  return tools.filter((tool) =>
+    `${tool.label} ${tool.blurb} ${groupLabels.get(tool.group) ?? ''}`
+      .toLowerCase()
+      .includes(normalized),
+  );
 }
 
 export const GROUPS: readonly { id: ToolGroup; label: string }[] = [
