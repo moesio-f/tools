@@ -10,47 +10,48 @@ export const ICONS: readonly QrIcon[] = [
   {
     id: 'dinossauro',
     label: 'Dinossauro',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M6 12.8 1.6 17.4 6.2 16.6Z" />
-      <ellipse cx="9.5" cy="15" rx="6.2" ry="3.4" />
-      <path d="M12.5 13 16.8 7.2" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" />
-      <ellipse cx="18.3" cy="6.1" rx="3" ry="2" transform="rotate(-16 18.3 6.1)" />
-      <rect x="5.8" y="16.2" width="2.6" height="4.4" rx="1.1" />
-      <rect x="12" y="16.2" width="2.6" height="4.4" rx="1.1" />
-      <circle cx="19.2" cy="5.6" r=".9" fill="#ffffff" />
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M7.5 13.5 2.5 11.5c-.6-.2-.6-1 0-1.2l5.5-1.5Z" />
+      <ellipse cx="11" cy="15" rx="5.6" ry="3.4" />
+      <path d="M13.5 13.2 17.4 7.2" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" />
+      <ellipse cx="19" cy="6.2" rx="2.9" ry="2.1" transform="rotate(-18 19 6.2)" />
+      <rect x="7.2" y="16.4" width="2.5" height="4.5" rx="1.2" />
+      <rect x="12.4" y="16.4" width="2.5" height="4.5" rx="1.2" />
+      <circle cx="19.8" cy="5.7" r=".85" fill="#ffffff" />
     </svg>`,
   },
   {
     id: 'link',
     label: 'Link',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" ${STROKE}>
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" ${STROKE}>
+      <path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
+      <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
+      <path d="m9 15 6-6" />
     </svg>`,
   },
   {
     id: 'wifi',
     label: 'Wi-Fi',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" ${STROKE}>
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" ${STROKE}>
       <path d="M12 20h.01" />
       <path d="M2 8.82a15 15 0 0 1 20 0" />
-      <path d="M5 12.86a10 10 0 0 1 14 0" />
-      <path d="M8.5 16.43a5 5 0 0 1 7 0" />
+      <path d="M5 12.859a10 10 0 0 1 14 0" />
+      <path d="M8.5 16.429a5 5 0 0 1 7 0" />
     </svg>`,
   },
   {
     id: 'mail',
     label: 'E-mail',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" ${STROKE}>
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" ${STROKE}>
+      <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" />
       <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
     </svg>`,
   },
   {
     id: 'heart',
     label: 'Coração',
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" ${STROKE}>
-      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" ${STROKE}>
+      <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
     </svg>`,
   },
 ];

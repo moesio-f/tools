@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { createQr, iconRect, isInRect, modulesToDraw } from './render';
+import { ICONS } from './icons';
+import { createQr, iconRect, iconSvgAtSize, isInRect, modulesToDraw } from './render';
+
+describe('qr icon pool', () => {
+  it('gives every icon a square intrinsic size for canvas rendering', () => {
+    for (const icon of ICONS) {
+      expect(icon.svg).toMatch(/<svg[^>]*width="24"[^>]*height="24"[^>]*viewBox="0 0 24 24"/);
+    }
+  });
+});
+
+describe('iconSvgAtSize', () => {
+  it('rasterizes at the requested square size while preserving the viewBox', () => {
+    const svg = ICONS[0]?.svg ?? '';
+    const sized = iconSvgAtSize(svg, 128);
+    const root = sized.slice(0, sized.indexOf('>'));
+    expect(root).toContain('width="128"');
+    expect(root).toContain('height="128"');
+    expect(root).toContain('viewBox="0 0 24 24"');
+    expect(root).toContain('preserveAspectRatio="xMidYMid meet"');
+    expect(sized).not.toMatch(/width="24"/);
+  });
+});
 
 describe('createQr', () => {
   it('creates a QR for a URL', () => {

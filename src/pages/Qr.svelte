@@ -1,9 +1,37 @@
 <script lang="ts">
   import { ICONS, type QrIcon } from '../lib/qr/icons';
-  import { createQr, renderQR } from '../lib/qr/render';
+  import {
+    DEFAULT_MARGIN,
+    createQr,
+    renderQR,
+    type CornerStyle,
+    type ModuleShape,
+  } from '../lib/qr/render';
+  import { toastSuccess } from '../lib/state/toast.svelte';
+  import Segmented from '../lib/ui/Segmented.svelte';
+
+  const SIZE_OPTIONS = [
+    { value: '256', label: '256' },
+    { value: '512', label: '512' },
+    { value: '1024', label: '1024' },
+    { value: '2048', label: '2048' },
+  ] as const;
+  const SHAPE_OPTIONS = [
+    { value: 'square', label: 'Quadrado' },
+    { value: 'rounded', label: 'Arredondado' },
+  ] as const;
+  const CORNER_OPTIONS = [
+    { value: 'square', label: 'Retos' },
+    { value: 'rounded', label: 'Arredondados' },
+  ] as const;
+  const PREVIEW_SIZE = 1024;
 
   let text = $state('');
   let iconId = $state('none');
+  let exportSize = $state(1024);
+  let margin = $state(DEFAULT_MARGIN);
+  let shape = $state<ModuleShape>('square');
+  let corners = $state<CornerStyle>('square');
   let canvas = $state<HTMLCanvasElement | null>(null);
   let error = $state('');
   let hasPreview = $state(false);
@@ -12,11 +40,15 @@
 
   const selectedIcon = $derived<QrIcon | null>(ICONS.find((icon) => icon.id === iconId) ?? null);
   const trimmed = $derived(text.trim());
+  const marginLabel = $derived(`${margin} ${margin === 1 ? 'módulo' : 'módulos'}`);
 
   $effect(() => {
     const value = trimmed;
     const icon = selectedIcon;
     const target = canvas;
+    const previewMargin = margin;
+    const previewShape = shape;
+    const previewCorners = corners;
     const token = ++renderToken;
 
     if (!target) return;
@@ -37,7 +69,13 @@
       }
       error = '';
       hasPreview = true;
-      await renderQR(target, result.qr, { icon, scale: 8 });
+      await renderQR(target, result.qr, {
+        icon,
+        size: PREVIEW_SIZE,
+        margin: previewMargin,
+        shape: previewShape,
+        corners: previewCorners,
+      });
     });
   });
 
@@ -46,8 +84,13 @@
     const result = createQr(trimmed);
     if (!result.ok) return;
     const off = document.createElement('canvas');
-    const total = result.qr.modules.size + 8;
-    await renderQR(off, result.qr, { icon: selectedIcon, scale: 1024 / total });
+    await renderQR(off, result.qr, {
+      icon: selectedIcon,
+      size: exportSize,
+      margin,
+      shape,
+      corners,
+    });
     off.toBlob((blob) => {
       if (!blob) return;
       const url = URL.createObjectURL(blob);
@@ -58,47 +101,137 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 0);
+      toastSuccess('QR code baixado!');
     }, 'image/png');
   }
 </script>
 
-<section class="tool narrow">
-  <header class="page-intro">
-    <h1>QR code</h1>
-    <p>Gere um QR code com ícone no centro.</p>
+<section class="mx-auto flex w-full max-w-[920px] flex-col gap-5">
+  <header class="flex flex-col gap-1.5">
+    <h1 class="text-2xl font-semibold tracking-tight">QR code</h1>
+    <p class="m-0 max-w-[70ch] text-sm text-surface-600-400">
+      Gere um QR code com ícone no centro.
+    </p>
   </header>
 
-  <div class="layout">
-    <div class="text-block card panel-block">
-      <label class="field">
-        <span>Texto</span>
-        <textarea rows="5" bind:value={text} placeholder="https://example.com"></textarea>
+  <div class="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_320px] max-md:pb-[76px]">
+    <div class="card preset-filled-surface-50-950 flex flex-col gap-3 rounded-xl border border-surface-300-700 p-[18px] shadow-sm">
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium text-surface-950-50">
+          Texto
+        </span>
+        <textarea
+          class="textarea min-h-[112px] w-full bg-surface-100-900 font-mono text-sm"
+          rows="5"
+          bind:value={text}
+          placeholder="https://example.com"
+        ></textarea>
       </label>
       {#if error}
-        <p class="error-box" role="alert">{error}</p>
+        <p
+          class="m-0 rounded-[10px] border border-error-500/40 border-l-[3px] border-l-error-500 bg-error-500/10 px-3.5 py-2.5 text-[13px] leading-snug text-error-700-300"
+          role="alert"
+        >
+          {error}
+        </p>
       {/if}
     </div>
 
-    <div class="preview-col" class:no-preview={!hasPreview}>
-      <div class="preview card" class:hidden={!hasPreview && !!error}>
-        <canvas bind:this={canvas} aria-label="Pré-visualização do QR code"></canvas>
+    <div class="flex flex-col gap-3 md:sticky md:top-6 md:col-start-2 md:row-span-3">
+      <div
+        class="card p-3.5 shadow-sm {!hasPreview && error ? 'hidden' : ''}"
+        style="background-color:#ffffff;background-image:linear-gradient(45deg,#f0f0f0 25%,transparent 25%),linear-gradient(-45deg,#f0f0f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#f0f0f0 75%),linear-gradient(-45deg,transparent 75%,#f0f0f0 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0"
+      >
+        <canvas
+          class="block aspect-square h-auto w-full"
+          bind:this={canvas}
+          aria-label="Pré-visualização do QR code"
+        ></canvas>
       </div>
-      <button class="btn primary download" type="button" onclick={download} disabled={!hasPreview}>
+      <button
+        class="btn preset-filled-surface-950-50 w-full min-h-12 max-md:fixed max-md:right-4 max-md:bottom-[calc(74px+env(safe-area-inset-bottom))] max-md:left-4 max-md:z-30 max-md:min-h-[54px] max-md:shadow-sm {!hasPreview
+          ? 'max-md:hidden'
+          : ''}"
+        type="button"
+        onclick={download}
+        disabled={!hasPreview}
+      >
         Baixar PNG
       </button>
     </div>
 
-    <fieldset class="icons card panel-block">
-      <legend>Ícone central</legend>
-      <div class="icons-grid">
-        <label class="icon-option">
-          <input type="radio" name="icon" value="none" bind:group={iconId} />
+    <fieldset class="card preset-filled-surface-50-950 m-0 rounded-xl border border-surface-300-700 p-[18px] shadow-sm">
+      <legend class="float-left mb-3 w-full px-0 text-sm font-medium text-surface-950-50">
+        Aparência
+      </legend>
+      <div class="clear-both flex flex-col gap-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-medium text-surface-600-400">Tamanho da imagem (px)</span>
+            <Segmented
+              options={SIZE_OPTIONS}
+              value={String(exportSize)}
+              ariaLabel="Tamanho da imagem"
+              onchange={(next) => (exportSize = Number(next))}
+            />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="flex items-center justify-between gap-2 text-xs font-medium text-surface-600-400" for="qr-margin">
+              <span>Margem</span>
+              <span class="tabular-nums text-surface-950-50">{marginLabel}</span>
+            </label>
+            <input
+              id="qr-margin"
+              class="input h-10 w-full cursor-pointer px-4"
+              type="range"
+              min="0"
+              max="8"
+              step="1"
+              bind:value={margin}
+            />
+            <span class="text-[11px] text-surface-600-400">Zona clara ao redor do código; 4 ou mais ajuda a leitura.</span>
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-medium text-surface-600-400">Módulos</span>
+            <Segmented
+              options={SHAPE_OPTIONS}
+              value={shape}
+              ariaLabel="Formato dos módulos"
+              onchange={(next) => (shape = next as ModuleShape)}
+            />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-medium text-surface-600-400">Cantos</span>
+            <Segmented
+              options={CORNER_OPTIONS}
+              value={corners}
+              ariaLabel="Cantos da imagem"
+              onchange={(next) => (corners = next as CornerStyle)}
+            />
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="card preset-filled-surface-50-950 m-0 rounded-xl border border-surface-300-700 p-[18px] shadow-sm">
+      <legend class="float-left mb-3 w-full px-0 text-sm font-medium text-surface-950-50">
+        Ícone central
+      </legend>
+      <div class="grid clear-both gap-2 [grid-template-columns:repeat(auto-fill,minmax(132px,1fr))]">
+        <label
+          class="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[10px] border border-surface-300-700 bg-surface-50-950 px-3 py-2 text-sm font-medium transition-colors hover:border-surface-400-600 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10 has-[:checked]:text-primary-600-400 has-[:checked]:ring-1 has-[:checked]:ring-primary-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary-500"
+        >
+          <input class="flex-none accent-primary-500" type="radio" name="icon" value="none" bind:group={iconId} />
           <span>Nenhum</span>
         </label>
         {#each ICONS as icon (icon.id)}
-          <label class="icon-option">
-            <input type="radio" name="icon" value={icon.id} bind:group={iconId} />
-            <span class="icon-preview" aria-hidden="true">{@html icon.svg}</span>
+          <label
+            class="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[10px] border border-surface-300-700 bg-surface-50-950 px-3 py-2 text-sm font-medium transition-colors hover:border-surface-400-600 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-500/10 has-[:checked]:text-primary-600-400 has-[:checked]:ring-1 has-[:checked]:ring-primary-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary-500"
+          >
+            <input class="flex-none accent-primary-500" type="radio" name="icon" value={icon.id} bind:group={iconId} />
+            <span class="inline-flex size-5 flex-none [&>svg]:block [&>svg]:size-full" aria-hidden="true">{@html icon.svg}</span>
             <span>{icon.label}</span>
           </label>
         {/each}
@@ -106,173 +239,3 @@
     </fieldset>
   </div>
 </section>
-
-<style>
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-areas:
-      'text preview'
-      'icons preview';
-    gap: 16px;
-    align-items: start;
-  }
-
-  .panel-block {
-    padding: 18px;
-  }
-
-  .text-block {
-    grid-area: text;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .text-block textarea {
-    min-height: 112px;
-    background: var(--surface-2);
-  }
-
-  .icons {
-    grid-area: icons;
-    margin: 0;
-    border-style: solid;
-  }
-
-  .icons legend {
-    float: left;
-    width: 100%;
-    margin-bottom: 12px;
-    padding: 0;
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-3);
-  }
-
-  .icons-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-    gap: 8px;
-    clear: both;
-  }
-
-  .icon-option {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 8px 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 550;
-    transition: border-color 0.16s ease, background-color 0.16s ease;
-  }
-
-  .icon-option:hover {
-    border-color: var(--border-strong);
-  }
-
-  .icon-option:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-
-  .icon-option:has(input:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .icon-option input {
-    flex: none;
-    accent-color: var(--accent);
-  }
-
-  .icon-preview {
-    display: inline-flex;
-    flex: none;
-    width: 20px;
-    height: 20px;
-  }
-
-  .icon-preview :global(svg) {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  .preview-col {
-    grid-area: preview;
-    position: sticky;
-    top: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .preview {
-    padding: 14px;
-    background-color: #ffffff;
-    background-image:
-      linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
-      linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
-      linear-gradient(-45deg, transparent 75%, #f0f0f0 75%);
-    background-size: 16px 16px;
-    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-    box-shadow: var(--shadow-md);
-  }
-
-  .preview.hidden {
-    display: none;
-  }
-
-  .preview canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-    image-rendering: pixelated;
-  }
-
-  .download {
-    width: 100%;
-    min-height: 48px;
-  }
-
-  @media (max-width: 767px) {
-    .layout {
-      grid-template-columns: 1fr;
-      grid-template-areas:
-        'text'
-        'preview'
-        'icons';
-      padding-bottom: 76px;
-    }
-
-    .preview-col {
-      position: static;
-    }
-
-    .preview-col.no-preview .download {
-      display: none;
-    }
-
-    .download {
-      position: fixed;
-      right: 16px;
-      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);
-      left: 16px;
-      z-index: var(--z-bar);
-      min-height: 54px;
-      box-shadow: var(--shadow-md);
-    }
-  }
-</style>
